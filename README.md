@@ -6,7 +6,9 @@ Organize download jobs, keep connection profiles separate and check which route 
 
 [Project website](https://oktay-du.github.io/MultiTunnelDL/) · [Releases](https://github.com/oktay-du/MultiTunnelDL/releases) · [Security policy](SECURITY.md)
 
-**Interface preview.** This repository currently contains the product guide and gallery. The application source and verified Windows installer are pending release checks.
+[**Download for Windows x64 · v0.8.42**](https://github.com/oktay-du/MultiTunnelDL/releases/download/v0.8.42/MultiTunnelDL-0.8.42-x64.exe) · [SHA-256 checksums](https://github.com/oktay-du/MultiTunnelDL/releases/download/v0.8.42/SHA256SUMS.txt)
+
+**Windows 0.8.42.** Manage download queues, review transfer destinations and choose optional media components. The setup includes the Windows desktop and command-line tools. Optional GPU components have their own requirements. The installer is unsigned. Verify its SHA-256 before running it. The public source snapshot and the packaged Windows build are versioned separately.
 
 ## Explore the controls
 
@@ -24,7 +26,7 @@ Interface preview from version 0.8.39. All profiles are examples. No transfer or
 
 ## Downloads and privacy
 
-Use the Releases tab of this repository for future downloads and their SHA-256 checksums. Keep profiles, credentials, personal files and diagnostic logs private. Use synthetic examples in issue reports.
+Run the EXE for a new installation or an update. Back up profiles first. If setup cannot verify an old installation, use a separate empty folder. Keep profiles, credentials, personal files and diagnostic logs private. Use synthetic examples in issue reports.
 
 ## License
 
