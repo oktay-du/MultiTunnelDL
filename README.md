@@ -1,8 +1,8 @@
 # MultiTunnelDL
 
-[![MultiTunnelDL · Keep transfers in view.](docs/images/mt-cover.png)](https://oktay-du.github.io/MultiTunnelDL/)
+[![MultiTunnelDL · Pick a tunnel for each download](docs/images/mt-cover.png)](https://oktay-du.github.io/MultiTunnelDL/)
 
-Organize download jobs, keep connection profiles separate and check which route each job should use.
+**Pick a tunnel for each download.** Send one download through a VPN tunnel and another over a direct connection. Check the route and destination for each job in the same queue.
 
 [Project website](https://oktay-du.github.io/MultiTunnelDL/) · [Releases](https://github.com/oktay-du/MultiTunnelDL/releases) · [Security policy](SECURITY.md)
 
