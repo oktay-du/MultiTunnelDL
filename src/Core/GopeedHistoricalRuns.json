@@ -1,0 +1,121 @@
+{
+  "observedOn": "2026-12-09",
+  "source": "MultiTunnelDL-Erweiterungen.md · Live-Durchlauf",
+  "entries": [
+    {
+      "id": "gopeed@github-contributor-avatars",
+      "title": "Github Contributor Avatars",
+      "version": "1.0.0",
+      "outcome": "preview-blocked",
+      "scope": "Repository-Vorschau für jqlang/jq",
+      "limitation": "JavaScript-Fehler im Vorschauablauf."
+    },
+    {
+      "id": "gopeed@github-release",
+      "title": "Github Release",
+      "version": "1.0.0",
+      "outcome": "preview-blocked",
+      "scope": "Release-Vorschau für GitHub CLI v2.65.0",
+      "limitation": "Wechsel zur GitHub-API blockiert. Das Skript erzeugte einen ungültigen Release-Pfad."
+    },
+    {
+      "id": "Gwkang@gopeed-extension-gofile",
+      "title": "Gofile Downloader",
+      "version": "1.0.6",
+      "outcome": "preview-blocked",
+      "scope": "Gofile-Vorschau",
+      "limitation": "Zugriff auf die Gofile-API blockiert. Die Gastkonto-Erstellung wurde übersprungen."
+    },
+    {
+      "id": "hanphone@itch-io-downloader",
+      "title": "itch.io Downloader",
+      "version": "1.2.3",
+      "outcome": "preview-blocked",
+      "scope": "Vorschau für Kenney Cursor Pack",
+      "limitation": "JavaScript-Fehler im Vorschauablauf."
+    },
+    {
+      "id": "holyguacamoleCoder@gopeed-extension-github",
+      "title": "GitHub Repository Downloader",
+      "version": "1.2.3",
+      "outcome": "downloaded",
+      "scope": "Direkter Dateidownload",
+      "file": "LICENSE",
+      "bytes": 1068,
+      "limitation": "Repository-Baumansicht beim API-Wechsel blockiert."
+    },
+    {
+      "id": "leen@gopeed-extention-gofile",
+      "title": "Gofile-Erweiterung",
+      "version": "1.0.1",
+      "outcome": "preview-blocked",
+      "scope": "Gofile-Vorschau",
+      "limitation": "Zugriff auf die Gofile-API blockiert. Der Ablauf setzt Zugangsdaten voraus."
+    },
+    {
+      "id": "Locon213@gopeed-extension-mediafire",
+      "title": "MediaFire Downloader",
+      "version": "1.0.0",
+      "outcome": "downloaded",
+      "scope": "Vorschau und Einzeldatei-Download",
+      "file": "test.txt",
+      "bytes": 21,
+      "limitation": "Größenangabe vor dem Download war unzuverlässig."
+    },
+    {
+      "id": "Locon213@gopeed-extension-pixeldrain",
+      "title": "Pixeldrain",
+      "version": "1.0.0",
+      "outcome": "downloaded",
+      "scope": "Vorschau und Einzeldatei-Download",
+      "file": "XLSX-Testdatei",
+      "bytes": 44970,
+      "limitation": "Listen und Ordner stehen zur Prüfung aus."
+    },
+    {
+      "id": "mczcm123@gopeed-github-tools",
+      "title": "github tools",
+      "version": "1.0.1",
+      "outcome": "downloaded",
+      "scope": "Repository-Vorschau und Dateidownload ohne Zusatzproxy",
+      "file": "README.md",
+      "bytes": 11392,
+      "limitation": "Release-Vorschau beim API-Wechsel blockiert."
+    },
+    {
+      "id": "sidhanthapoddar99@folder-downloader",
+      "title": "Folder Downloader",
+      "version": "1.0.5",
+      "outcome": "downloaded",
+      "scope": "Verzeichnisvorschau und Dateidownload",
+      "file": "sha256sums.asc",
+      "bytes": 1313
+    },
+    {
+      "id": "vincent@gopeed-extension-demo",
+      "title": "GitHub Release mit Dateifilter",
+      "version": "1.0.0",
+      "outcome": "downloaded",
+      "scope": "Release-Vorschau v2.65.0 mit Dateifilter und Download",
+      "file": "Prüfsummendatei",
+      "bytes": 1856
+    },
+    {
+      "id": "xiaoyi@modrinth-downloader",
+      "title": "Modrinth Downloader",
+      "version": "1.0.0",
+      "outcome": "preview-blocked",
+      "scope": "Vorschau der öffentlichen Sodium-Projektseite",
+      "limitation": "Zugriff auf die Modrinth-API blockiert."
+    },
+    {
+      "id": "zayn@gopeed-extention-huggingface",
+      "title": "Huggingface Downloader",
+      "version": "1.0.9",
+      "outcome": "downloaded",
+      "scope": "Modellliste und Dateidownload",
+      "file": "config.json",
+      "bytes": 548
+    }
+  ]
+}

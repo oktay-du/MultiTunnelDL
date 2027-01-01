@@ -1,0 +1,12 @@
+# Keep the exact bytes verified by the desktop runtime after a Windows checkout.
+Install-PlayerGPU.ps1 -text
+Install-PlayerMFG.ps1 -text
+Install-PlayerRTX.ps1 -text
+Install-WebRTC.ps1 -text
+*.dll binary
+*.png binary
+*.gif binary
+*.sh text eol=lf
+src/LinuxDesktop/MultiTunnelDL text eol=lf
+Start.cmd text eol=crlf
+src/LinuxDesktop/FullDesktop text eol=lf

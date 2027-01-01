@@ -1,0 +1,135 @@
+package main
+
+import (
+	"crypto/ecdh"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"log"
+	"net"
+	"net/netip"
+	"os"
+	"sync"
+
+	"github.com/amnezia-vpn/amneziawg-go/v3/conn"
+	"github.com/amnezia-vpn/amneziawg-go/v3/device"
+	"github.com/amnezia-vpn/amneziawg-go/v3/tun/netstack"
+)
+
+type loopbackBind struct {
+	mu     sync.Mutex
+	socket *net.UDPConn
+	port   uint16
+}
+
+func (b *loopbackBind) Open(port uint16) ([]conn.ReceiveFunc, uint16, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.socket != nil {
+		return nil, 0, conn.ErrBindAlreadyOpen
+	}
+	socket, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: int(port)})
+	if err != nil {
+		return nil, 0, err
+	}
+	b.socket = socket
+	b.port = uint16(socket.LocalAddr().(*net.UDPAddr).Port)
+	receive := func(packets [][]byte, sizes []int, endpoints []conn.Endpoint) (int, error) {
+		size, address, err := socket.ReadFromUDPAddrPort(packets[0])
+		if err != nil {
+			return 0, err
+		}
+		sizes[0] = size
+		endpoints[0] = &conn.StdNetEndpoint{AddrPort: address}
+		return 1, nil
+	}
+	return []conn.ReceiveFunc{receive}, b.port, nil
+}
+
+func (b *loopbackBind) Close() error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.socket == nil {
+		return nil
+	}
+	err := b.socket.Close()
+	b.socket = nil
+	return err
+}
+
+func (*loopbackBind) SetMark(uint32) error { return nil }
+func (*loopbackBind) BatchSize() int       { return 1 }
+func (*loopbackBind) ParseEndpoint(value string) (conn.Endpoint, error) {
+	address, err := netip.ParseAddrPort(value)
+	if err != nil {
+		return nil, err
+	}
+	if !address.Addr().IsLoopback() {
+		return nil, fmt.Errorf("fixture accepts loopback endpoints only")
+	}
+	return &conn.StdNetEndpoint{AddrPort: address}, nil
+}
+func (b *loopbackBind) Send(packets [][]byte, endpoint conn.Endpoint) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.socket == nil {
+		return net.ErrClosed
+	}
+	target := endpoint.(*conn.StdNetEndpoint).AddrPort
+	if !target.Addr().IsLoopback() {
+		return fmt.Errorf("fixture sends only to loopback")
+	}
+	for _, packet := range packets {
+		if _, err := b.socket.WriteToUDPAddrPort(packet, target); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func main() {
+	server, err := ecdh.X25519().GenerateKey(rand.Reader)
+	if err != nil {
+		log.Fatal(err)
+	}
+	client, err := ecdh.X25519().GenerateKey(rand.Reader)
+	if err != nil {
+		log.Fatal(err)
+	}
+	tun, stack, err := netstack.CreateNetTUN([]netip.Addr{netip.MustParseAddr("10.77.0.1")}, nil, 1420)
+	if err != nil {
+		log.Fatal(err)
+	}
+	bind := &loopbackBind{}
+	dev := device.NewDevice(tun, bind, device.NewLogger(device.LogLevelError, "local-awg: "))
+	defer dev.Close()
+	conf := fmt.Sprintf("private_key=%s\nlisten_port=0\njc=2\njmin=45\njmax=80\ns1=10\ns2=15\nh1=7777\nh2=8888\nh3=9999\nh4=12345\npublic_key=%s\nallowed_ip=10.77.0.2/32\n",
+		hex.EncodeToString(server.Bytes()), hex.EncodeToString(client.PublicKey().Bytes()))
+	if err := dev.IpcSet(conf); err != nil {
+		log.Fatal(err)
+	}
+	if err := dev.Up(); err != nil {
+		log.Fatal(err)
+	}
+	udp, err := stack.ListenUDP(&net.UDPAddr{IP: net.ParseIP("10.77.0.1"), Port: 48123})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer udp.Close()
+	if err := json.NewEncoder(os.Stdout).Encode(map[string]any{
+		"port": bind.port, "serverPublic": server.PublicKey().Bytes(), "clientPrivate": client.Bytes(),
+	}); err != nil {
+		log.Fatal(err)
+	}
+	packet := make([]byte, 2048)
+	for {
+		size, address, err := udp.ReadFrom(packet)
+		if err != nil {
+			log.Fatal(err)
+		}
+		if _, err := udp.WriteTo(packet[:size], address); err != nil {
+			log.Fatal(err)
+		}
+	}
+}

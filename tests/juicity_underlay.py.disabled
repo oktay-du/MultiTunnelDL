@@ -1,0 +1,230 @@
+"""Exercise a UDP-only tracker and TCP peer through the real local Juicity server."""
+
+import secrets
+import base64
+import hashlib
+import json
+import os
+from pathlib import Path
+import socket
+import socketserver
+import struct
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from urllib.parse import quote
+
+CLI, SERVER, OPENSSL = (Path(arg).resolve() for arg in sys.argv[1:])
+BODY = b"MultiTunnelDL UDP tracker integration fixture."
+UUID = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+TRACKER_ID = 0x0102030405060708
+
+
+def bencode(value):
+    if isinstance(value, bytes):
+        return str(len(value)).encode() + b":" + value
+    if isinstance(value, int):
+        return b"i" + str(value).encode() + b"e"
+    if isinstance(value, list):
+        return b"l" + b"".join(map(bencode, value)) + b"e"
+    return b"d" + b"".join(bencode(key) + bencode(value[key]) for key in sorted(value)) + b"e"
+
+
+INFO = {b"length": len(BODY), b"name": b"underlay.txt", b"piece length": 16384,
+        b"pieces": hashlib.sha1(BODY).digest()}
+INFO_HASH = hashlib.sha1(bencode(INFO)).digest()
+
+
+class Peer(socketserver.StreamRequestHandler):
+    def message(self, kind, body=b""):
+        self.wfile.write(struct.pack(">IB", len(body) + 1, kind) + body)
+
+    def handle(self):
+        handshake = self.rfile.read(68)
+        if handshake[28:48] != INFO_HASH:
+            return
+        self.wfile.write(b"\x13BitTorrent protocol" + b"\0" * 8 + INFO_HASH + b"-TEST00-012345678901")
+        self.message(5, b"\x80")
+        self.message(1)
+        while header := self.rfile.read(4):
+            count, = struct.unpack(">I", header)
+            data = self.rfile.read(count)
+            if data and data[0] == 6:
+                index, offset, size = struct.unpack(">III", data[1:])
+                assert index == 0
+                self.message(7, struct.pack(">II", index, offset) + BODY[offset:offset+size])
+
+
+class Tracker(socketserver.BaseRequestHandler):
+    def handle(self):
+        data, sock = self.request
+        connection, action, transaction = struct.unpack(">QII", data[:16])
+        self.server.observed.append(action)
+        if action == 0 and connection == 0x41727101980:
+            reply = struct.pack(">IIQ", 0, transaction, TRACKER_ID)
+        elif action == 1 and connection == TRACKER_ID and data[16:36] == INFO_HASH:
+            assert data[98:] == b"\x02\x11/announce?test=ok", data[98:]
+            reply = struct.pack(">IIIII4sH", 1, transaction, 60, 0, 1,
+                                socket.inet_aton("127.0.0.1"), self.server.peer_port)
+        else:
+            reply = struct.pack(">II", 3, transaction) + b"unexpected request"
+        sock.sendto(reply, self.client_address)
+
+class Dht(socketserver.BaseRequestHandler):
+    def handle(self):
+        data, sock = self.request
+        if b"get_peers" not in data:
+            return
+        self.server.received += 1
+        if INFO_HASH not in data:
+            return
+        transaction = data.split(b"1:t4:", 1)[1][:4]
+        compact = socket.inet_aton("127.0.0.1") + struct.pack(">H", self.server.peer_port)
+        response = {b"t": transaction, b"y": b"r",
+                    b"r": {b"id": b"d" * 20, b"token": b"fixture", b"values": [compact]}}
+        sock.sendto(bencode(response), self.client_address)
+
+class Echo(socketserver.BaseRequestHandler):
+    def handle(self):
+        data, sock = self.request
+        sock.sendto(b"first:" + data, self.client_address)
+        sock.sendto(b"second:" + data, self.client_address)
+
+with tempfile.TemporaryDirectory(prefix="multitunneldl-underlay-") as directory, \
+        socketserver.ThreadingTCPServer(("127.0.0.1", 0), Peer) as peer, \
+        socketserver.UDPServer(("127.0.0.1", 0), Tracker) as tracker, \
+        socketserver.UDPServer(("127.0.0.1", 0), Dht) as dht, \
+        socketserver.UDPServer(("127.0.0.1", 0), Echo) as echo:
+    root = Path(directory)
+    env = dict(os.environ, MULTITUNNELDL_DATA=str(root / "state"))
+    tracker.peer_port = peer.server_address[1]
+    tracker.observed = []
+    dht.peer_port = peer.server_address[1]
+    dht.received = 0
+    for server in (peer, tracker, dht, echo):
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+
+    def call(*args, stdin=None):
+        p = subprocess.run([CLI, *args], input=stdin, env=env, capture_output=True, text=True, timeout=50)
+        data = json.loads(p.stdout)
+        assert data["ok"], (args, data)
+        return data["result"]
+
+    test_password = secrets.token_hex(16)
+    cert, private = root / "cert.pem", root / "private.pem"
+    subprocess.run([OPENSSL, "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1",
+                    "-nodes", "-keyout", private, "-out", cert, "-subj", "/CN=fixture.test",
+                    "-addext", "subjectAltName=DNS:fixture.test", "-days", "1"],
+                   cwd=root, check=True, capture_output=True)
+    pin = subprocess.check_output([SERVER, "generate-certchain-hash", cert], cwd=root, text=True).strip().split()[-1]
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as reservation:
+        reservation.bind(("127.0.0.1", 0))
+        port = reservation.getsockname()[1]
+    config = root / "juicity.json"
+    config.write_text(json.dumps({"listen": f"127.0.0.1:{port}", "certificate": str(cert), "private_key": str(private),
+                                  "users": {UUID: test_password}, "congestion_control": "cubic", "log_level": "debug"}))
+    log = root / "juicity.log"
+    with log.open("wb") as log_output:
+        process = subprocess.Popen([SERVER, "run", "-c", config], cwd=root, stdout=log_output, stderr=log_output)
+        try:
+            time.sleep(.5)
+            assert process.poll() is None
+            link = f"juicity://{UUID}:{test_password}@127.0.0.1:{port}?sni=fixture.test&pinned_certchain_sha256={quote(pin, safe='')}#Fixture"
+            assert call("import", "-", stdin=link)["added"] == 1
+            profile_id = call("status")["profiles"][0]["id"]
+            assert call("juicity-underlay", profile_id)["transport"] == "juicity-udp-underlay"
+            call("set", "folder", str(root / "files"))
+            file = root / "underlay.torrent"
+            url = f"udp://127.0.0.1:{tracker.server_address[1]}/announce?test=ok"
+            file.write_bytes(bencode({b"announce": url.encode(), b"info": INFO}))
+            call("torrent", str(file))
+            call("run")
+            state = call("status")
+            path = root / "files" / "underlay.txt"
+            assert path.exists(), (state["jobs"], log.read_text(errors="replace")[-4500:])
+            assert path.read_bytes() == BODY
+            assert {0, 1} <= set(tracker.observed), tracker.observed
+            assert "performed an [underlay] request" in log.read_text(errors="replace")
+            print("UDP Underlay Connect and Announce, TCP peer transfer and integrity verified.")
+
+            call("set", "folder", str(root / "dht"))
+            dht_file = root / "dht.torrent"
+            dht_file.write_bytes(bencode({b"nodes": [[b"127.0.0.1", dht.server_address[1]]], b"info": INFO}))
+            call("torrent", str(dht_file))
+            call("run")
+            assert dht.received > 0 and (root / "dht" / "underlay.txt").read_bytes() == BODY
+            print("Trackerless torrent discovered the TCP peer through Juicity DHT and downloaded with integrity verified.")
+            discovered = dht.received
+            private_file = root / "private.torrent"
+            private_file.write_bytes(bencode({b"nodes": [[b"127.0.0.1", dht.server_address[1]]],
+                                              b"info": {**INFO, b"private": 1}}))
+            call("torrent", str(private_file))
+            call("run")
+            assert dht.received == discovered
+
+            gateway = call("app-assign", str(CLI), profile_id)["port"]
+            with subprocess.Popen([CLI, "app-serve"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                  text=True, env=env) as app:
+                try:
+                    assert json.loads(app.stdout.readline())["ok"]
+                    with socket.create_connection(("127.0.0.1", gateway), timeout=8) as control, \
+                            control.makefile("rb") as protocol, socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as client:
+                        control.sendall(b"\x05\x01\x00")
+                        assert protocol.read(2) == b"\x05\x00"
+                        control.sendall(b"\x05\x03\x00\x01" + b"\0" * 6)
+                        reply = protocol.read(10)
+                        assert reply[:4] == b"\x05\x00\x00\x01", reply
+                        target = ("127.0.0.1", struct.unpack(">H", reply[8:])[0])
+                        header = b"\0\0\0\x01" + socket.inet_aton("127.0.0.1") + struct.pack(">H", echo.server_address[1])
+                        payload = b"x" * 1200
+                        client.settimeout(10)
+                        client.sendto(header + payload, target)
+                        replies = {client.recvfrom(2048)[0] for _ in range(2)}
+                        assert replies == {header + b"first:" + payload, header + b"second:" + payload}
+                    print("Local SOCKS5 UDP association relayed one datagram and two independent replies.")
+                finally:
+                    app.stdin.close()
+                    app.wait(timeout=12)
+
+            observed = len(tracker.observed)
+            helper = CLI.parent / "Protocols" / "juicity-underlay.exe"
+            wrong_pin = base64.b64encode(bytes(32)).decode()
+            config = {"server": f"127.0.0.1:{port}", "serverName": "fixture.test", "uuid": UUID,
+                      "password": test_password, "pin": wrong_pin,
+                      "destination": f"127.0.0.1:{tracker.server_address[1]}"}
+            denied = subprocess.run([helper], input=json.dumps(config) + "\n", text=True, capture_output=True, timeout=10)
+            assert denied.returncode != 0 and json.loads(denied.stdout).get("error")
+            assert len(tracker.observed) == observed
+            print("Incorrect certificate pin stopped UDP before reaching the tracker.")
+
+            call("juicity-underlay", profile_id, "off")
+            call("set", "direct", "true", "--allow-public-ip")
+            magnet = f"magnet:?xt=urn:btih:{INFO_HASH.hex()}&tr={quote(url, safe='')}"
+            call("add", magnet)
+            call("run")
+            state = call("status")
+            assert any(job["kind"] == "torrent" and job["status"] == "Wartet" for job in state["jobs"])
+            assert len(tracker.observed) == observed
+            print("UDP-only magnet waits when Underlay is off, with no direct UDP sent.")
+
+            call("direct-service", "torrent", "on", "--allow-public-ip")
+            call("set", "folder", str(root / "direct"))
+            direct = root / "direct.torrent"
+            direct.write_bytes(bencode({b"announce": url.encode(), b"comment": b"direct UDP fixture", b"info": INFO}))
+            call("metadata-via", "direct", str(direct))
+            call("run")
+            assert (root / "direct" / "underlay.txt").read_bytes() == BODY
+            assert tracker.observed[observed:] == [0, 1]
+            assert any(job["lastRouteId"] == "direct" and job["status"] == "Fertig" for job in call("status")["jobs"])
+            call("direct-service", "torrent", "off")
+            print("Explicit Windows UDP tracker and TCP peer verified; the default route was not opened automatically.")
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                process.wait(timeout=5)
+            peer.shutdown()
+            tracker.shutdown()
+            dht.shutdown()
+            echo.shutdown()

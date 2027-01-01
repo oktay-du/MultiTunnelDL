@@ -1,0 +1,105 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <UseAppHost>false</UseAppHost>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Deliberate allowlist. Adding a fixture must never enable a listener or a live test. -->
+    <Compile Include="AdapterIpFamilyChecks.cs" />
+    <Compile Include="AdaptiveRoutingOfflineChecks.cs" />
+    <Compile Include="AppGatewayOfflineChecks.cs" />
+    <Compile Include="ArchiveChecks.cs" />
+    <Compile Include="AresLinkChecks.cs" />
+    <Compile Include="AresNativeChecks.cs" />
+    <Compile Include="LegacyDiscoveryChecks.cs" />
+    <Compile Include="NzbFeedChecks.cs" />
+    <Compile Include="LocalUserChecks.cs" />
+    <Compile Include="ProfileFidoChecks.cs" />
+    <Compile Include="Plan16Checks.cs" />
+    <Compile Include="NoticeChecks.cs" />
+    <Compile Include="MediaChecks.cs" />
+    <Compile Include="PlaylistChecks.cs" />
+    <None Include="ReadAloud.fixture.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Devices.fixture.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Models.fixture.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Ocr.fixture.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Narrator.fixture.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="DesktopSandbox.fixture.ps1" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="WindowsTree.fixture.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="LocalProfile.fixture.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="DesktopAccess.fixture.cs" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="ReviewChecks.cs" />
+    <Compile Include="ReportChecks.cs" />
+    <Compile Include="ReleaseChecks.cs" />
+    <Compile Include="BandwidthChecks.cs" />
+    <Compile Include="BiglyBtProfileChecks.cs" />
+    <Compile Include="GopeedStoreChecks.cs" />
+    <Compile Include="BiglyBtTemplateOfflineChecks.cs" />
+    <Compile Include="ContentCategoryChecks.cs" />
+    <Compile Include="DashChecks.cs" />
+    <Compile Include="DomainFilterChecks.cs" />
+    <Compile Include="Ed2kFileChecks.cs" />
+    <Compile Include="Ed2kTransferChecks.cs" />
+    <Compile Include="BuiltinPluginOfflineChecks.cs" />
+    <Compile Include="ContentIdentityOfflineChecks.cs" />
+    <Compile Include="ContentMetadataOfflineChecks.cs" />
+    <Compile Include="AppReferenceOfflineChecks.cs" />
+    <Compile Include="HttpCertificateOfflineChecks.cs" />
+    <Compile Include="ContentPackageOfflineChecks.cs" />
+    <Compile Include="ExtensionPackageOfflineChecks.cs" />
+    <Compile Include="ExternalNzbOfflineChecks.cs" />
+    <Compile Include="FastTrackDatChecks.cs" />
+    <Compile Include="FastTrackLinkChecks.cs" />
+    <Compile Include="FastTrackWireChecks.cs" />
+    <Compile Include="FeatureBatchChecks.cs" />
+    <Compile Include="GnutellaOfflineChecks.cs" />
+    <Compile Include="GnutellaOobOfflineChecks.cs" />
+    <Compile Include="GnutellaThexOfflineChecks.cs" />
+    <Compile Include="GopeedFetchChecks.cs" />
+    <Compile Include="HlsEncryptionChecks.cs" />
+    <Compile Include="HosterCatalogChecks.cs" />
+    <Compile Include="I2pDiscoveryChecks.cs" />
+    <Compile Include="I2pPeerAttemptOfflineChecks.cs" />
+    <Compile Include="I2pSamDatagramOfflineChecks.cs" />
+    <Compile Include="I2pSamOfflineChecks.cs" />
+    <Compile Include="I2pSeedFixtureChecks.cs" />
+    <Compile Include="I2pSeedPeerOfflineChecks.cs" />
+    <Compile Include="I2pSeedReceiptLifecycleChecks.cs" />
+    <Compile Include="I2pTrackerStopOfflineChecks.cs" />
+    <Compile Include="LeakReportChecks.cs" />
+    <Compile Include="LegacyAdaptersMemoryChecks.cs" />
+    <Compile Include="LegacyOverlayChecks.cs" />
+    <Compile Include="LegacyTransfersMemoryChecks.cs" />
+    <Compile Include="LinkCollectorOfflineChecks.cs" />
+    <Compile Include="LocalRegressionChecks.cs" />
+    <Compile Include="LocalTaskApiChecks.cs" />
+    <Compile Include="MediaAndHandoffsMemoryChecks.cs" />
+    <Compile Include="MemoryDuplex.cs" />
+    <Compile Include="MojitoOfflineChecks.cs" />
+    <Compile Include="NostalgiaChecks.cs" />
+    <Compile Include="NpvsChecks.cs" />
+    <Compile Include="NzbIndexerSearchOfflineChecks.cs" />
+    <Compile Include="NzbLoopbackOfflineChecks.cs" />
+    <Compile Include="NzbRulesAndArchiveOfflineChecks.cs" />
+    <Compile Include="OfflineHttpScript.cs" />
+    <Compile Include="OfflinePolicies.cs" />
+    <Compile Include="Program.cs" />
+    <Compile Include="ProviderFileChecks.cs" />
+    <Compile Include="SearchWorkflowOfflineChecks.cs" />
+    <Compile Include="ShellFormatChecks.cs" />
+    <Compile Include="TorShareOfflineChecks.cs" />
+    <Compile Include="TorrentClientWorkflowChecks.cs" />
+    <Compile Include="TorrentMultipathOfflineChecks.cs" />
+    <Compile Include="RangeIntegrityChecks.cs" />
+    <Compile Include="TunnelStartPolicyChecks.cs" />
+    <Compile Include="UsenetFillOfflineChecks.cs" />
+    <Compile Include="UsenetPar2Checks.cs" />
+    <Compile Include="UtpOfflineChecks.cs" />
+    <Compile Include="WinMxWpnChecks.cs" />
+    <Compile Include="WinMxWsxChecks.cs" />
+    <Compile Include="YouTubeIntakeChecks.cs" />
+    <ProjectReference Include="../../src/Core/Core.csproj" />
+    <ProjectReference Include="../../src/Api/Api.csproj" />
+  </ItemGroup>
+</Project>

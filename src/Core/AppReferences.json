@@ -1,0 +1,2756 @@
+[
+  {
+    "Id": 1,
+    "Name": "Motrix",
+    "Group": "Multiple sources and Metalink",
+    "Title": "Session and Magnetic Conflicts",
+    "Scope": "Project code · selected modules",
+    "Observation": "Motrix separates the recording of new sources from the session recovery, and a magnet may already be known while the metadata is still missing.",
+    "Available": "Linksammler, Magnet-Import, Resumption and Library are available.",
+    "Next": "When you insert, first check the infohash and show the existing job with destination and processing status. Suggest additional trackers separately. Continue open metadata jobs after restarting and explain conflicts with the stored target.",
+    "Check": "The same magnet with a different tracker sequence generates only one task after restarting, and a different target requires conscious selection.",
+    "Modules": [
+      "Engine.Tasks.cs",
+      "Engine.ContentIdentity.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "session-manager.ts · observeAdmissionResults",
+        "Url": "https://github.com/agalwood/Motrix/blob/e3af54136a61c5ca9e7b88a615f7619e96c70c35/src/core/session/session-manager.ts#L587"
+      },
+      {
+        "Label": "magnet-tracker.ts · TorrentDuplicateConflictError",
+        "Url": "https://github.com/agalwood/Motrix/blob/e3af54136a61c5ca9e7b88a615f7619e96c70c35/src/core/torrent/magnet-tracker.ts#L36"
+      },
+      {
+        "Label": "create-task-handler.ts · DirectResourceValidator",
+        "Url": "https://github.com/agalwood/Motrix/blob/e3af54136a61c5ca9e7b88a615f7619e96c70c35/src/core/task/create-task-handler.ts#L108"
+      },
+      {
+        "Label": "Doku · README.md · agalwood/Motrix",
+        "Url": "https://github.com/agalwood/Motrix/blob/e3af54136a61c5ca9e7b88a615f7619e96c70c35/README.md#L68"
+      },
+      {
+        "Label": "Code · tracker.ts · agalwood/Motrix",
+        "Url": "https://github.com/agalwood/Motrix/blob/e3af54136a61c5ca9e7b88a615f7619e96c70c35/src/shared/types/tracker.ts#L4"
+      }
+    ],
+    "Connection": "The interface assigns download jobs to a local engine. Browser bridge, control port and connection to the actual file server have separate tasks.",
+    "Functions": [
+      "Check magnetic conflicts according to Infohash",
+      "Restoring sessions and open metadata",
+      "Provide file names, target categories, media merge and notifications as separate extension steps."
+    ],
+    "Extensions": [
+      {
+        "Name": "ashkan4472.folder-categories",
+        "Module": "Engine.PackageRules.cs",
+        "Status": "Partial",
+        "Detail": "Assign folders and categories according to hit rules. Existing Motrix assignments cannot be adopted yet."
+      },
+      {
+        "Name": "community.alldebrid-resolver",
+        "Module": "Accounts.cs",
+        "Status": "Core feature",
+        "Detail": "Check provider access, look up supported hosts and request shared direct link for download."
+      },
+      {
+        "Name": "gricials112.smart-link",
+        "Module": "Engine.Links.cs",
+        "Status": "Partial",
+        "Detail": "Recognize links in the collector and convert them into orders. Special rules of the plugin are not yet compared."
+      },
+      {
+        "Name": "leonx86.feishu-notifier",
+        "Module": "Engine.Delivery.cs",
+        "Status": "Open",
+        "Detail": "Feishu is missing as notification destination. No shipping to imported webhooks."
+      },
+      {
+        "Name": "motrix.filename-template",
+        "Module": "Engine.Destination.cs",
+        "Status": "Partial",
+        "Detail": "Manage target names and conflicts when saving. Variables from foreign name templates are missing."
+      },
+      {
+        "Name": "motrix.media-merge",
+        "Module": "MediaMuxer.cs",
+        "Status": "Core feature",
+        "Detail": "Bringing together separate audio and video tracks when completing a media assignment."
+      },
+      {
+        "Name": "motrix.scraper-hook",
+        "Module": "Engine.PageLinks.cs",
+        "Status": "Partial",
+        "Detail": "Collect references from pages. Any page scripts and foreign hooks are not executed."
+      },
+      {
+        "Name": "motrix.url-resolver",
+        "Module": "Engine.BuiltinResolvers.cs",
+        "Status": "Partial",
+        "Detail": "Custom rules for public links with file preview. No automatic adoption of unknown resolvers."
+      }
+    ]
+  },
+  {
+    "Id": 2,
+    "Name": "curl",
+    "Group": "Queues and connections",
+    "Title": "Connections and time limits",
+    "Scope": "Project code · selected modules",
+    "Observation": "curl simultaneously manages current transfers, timers and protocol states separately. SFTP errors are mapped to uniform error classes in the SSH branch.",
+    "Available": "HTTP, FTP and FTPS, cancellation and route selection are part of your own engine.",
+    "Next": "In the order detail, indicate waiting times for classification, connection, TLS, first byte and standstill. Offer a comprehensible repetition rule per phase.",
+    "Check": "A simulated delayed response ends in the appropriate phase. A second order of the same route remains operable. Changed SSH keys block the resumption.",
+    "Modules": [
+      "HttpRanges.cs",
+      "Engine.Ftp.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "multi.c · multi_timeout",
+        "Url": "https://github.com/curl/curl/blob/c1dc7046fe18383b6de835516b3542ee9b37e668/lib/multi.c#L65"
+      },
+      {
+        "Label": "http.c · follow_parse_url",
+        "Url": "https://github.com/curl/curl/blob/c1dc7046fe18383b6de835516b3542ee9b37e668/lib/http.c#L1118"
+      },
+      {
+        "Label": "libssh2.c · sftp_libssh2_error_to_CURLE",
+        "Url": "https://github.com/curl/curl/blob/c1dc7046fe18383b6de835516b3542ee9b37e668/lib/vssh/libssh2.c#L159"
+      },
+      {
+        "Label": "Doku · README · curl/curl",
+        "Url": "https://github.com/curl/curl/blob/c1dc7046fe18383b6de835516b3542ee9b37e668/README#L34"
+      },
+      {
+        "Label": "Code · proxy.c · curl/curl",
+        "Url": "https://github.com/curl/curl/blob/c1dc7046fe18383b6de835516b3542ee9b37e668/lib/proxy.c#L353"
+      }
+    ],
+    "Connection": "The URL determines the protocol. Resolution, proxy, TLS negotiation, first data block and transmission are separate phases.",
+    "Functions": [
+      "Limit diversions",
+      "Measure time to first byte and total duration separately",
+      "Evaluate area search and ETag together",
+      "Report FTP control channel and data channel separately."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 3,
+    "Name": "aria2",
+    "Group": "Multiple sources and Metalink",
+    "Title": "Mirrors, groups and remote control",
+    "Scope": "Project code · selected modules",
+    "Observation": "aria2 manages reserved groups separately from ongoing tasks; the RPC code provides order, progress and order separately.",
+    "Available": "Metalink import, piece checking, sub-areas, queue and own local API are available.",
+    "Next": "Per file, perform multiple mirrors with priority, remaining time and test result. Redistribute failed sections individually, only then add an explicit translation for tellStatus and changePosition with stable IDs.",
+    "Check": "Two simulated mirrors are the same length, one mirror falsifies a piece, only this piece is repeated by the correct source and the overall hash is correct.",
+    "Modules": [
+      "Engine.Metalink.cs",
+      "Engine.TaskEvents.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "RpcMethodImpl.cc · TellStatusRpcMethod::process",
+        "Url": "https://github.com/aria2/aria2/blob/9e7273583f83e881e3ec067b523ba88724088d2f/src/RpcMethodImpl.cc#L998"
+      },
+      {
+        "Label": "RequestGroupMan.cc · fillRequestGroupFromReserver",
+        "Url": "https://github.com/aria2/aria2/blob/9e7273583f83e881e3ec067b523ba88724088d2f/src/RequestGroupMan.cc#L515"
+      },
+      {
+        "Label": "Metalink2RequestGroup.cc · FindBitTorrentUri",
+        "Url": "https://github.com/aria2/aria2/blob/9e7273583f83e881e3ec067b523ba88724088d2f/src/Metalink2RequestGroup.cc#L98"
+      },
+      {
+        "Label": "Docu · README · aria2/aria2",
+        "Url": "https://github.com/aria2/aria2/blob/9e7273583f83e881e3ec067b523ba88724088d2f/README#L1"
+      },
+      {
+        "Label": "Code · DHTConnection.h · aria2/aria2",
+        "Url": "https://github.com/aria2/aria2/blob/9e7273583f83e881e3ec067b523ba88724088d2f/src/DHTConnection.h#L44"
+      }
+    ],
+    "Connection": "aria2 can process HTTP, FTP, SFTP, metalink and torrent. JSON-RPC is a separate control link.",
+    "Functions": [
+      "Mirror priority, piece size, checksum and file selection",
+      "Differentiate limitation per host and task",
+      "assign subsequent processes via a common packet identifier."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 4,
+    "Name": "Gopeed",
+    "Group": "Packages, archives and hosts",
+    "Title": "Own provider and resumption",
+    "Scope": "Project code · selected modules",
+    "Observation": "The central administration separates stored jobs from the protocol modules. HTTP retrieval evaluates support for byte areas.",
+    "Available": "Own file extensions, previews, link filters and download orders are available. Previous store compatibility remains a separate indication.",
+    "Next": "Per provider, show URL patterns, allowed hosts, selection fields, version and last passed test. Run resolution as a preview and only transfer selected results into your own queue. Store your own resumption rule for each protocol.",
+    "Check": "A simulated plugin delivers two files and a foreign destination host, only the selected allowed file is rowed in, and a server without range starts cleanly.",
+    "Modules": [
+      "Engine.PluginFileReviews.cs",
+      "Engine.Plugins.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "downloader.go · uploadCheckpointInterval",
+        "Url": "https://github.com/GopeedLab/gopeed/blob/65b1215b5e234aa105ba5c5abc96bb08d7edd572/pkg/download/downloader.go#L37"
+      },
+      {
+        "Label": "fetcher.go · acceptRanges",
+        "Url": "https://github.com/GopeedLab/gopeed/blob/65b1215b5e234aa105ba5c5abc96bb08d7edd572/internal/protocol/http/fetcher.go#L521"
+      },
+      {
+        "Label": "extension_host.go · newInstanceHost",
+        "Url": "https://github.com/GopeedLab/gopeed/blob/65b1215b5e234aa105ba5c5abc96bb08d7edd572/pkg/download/extension_host.go#L19"
+      },
+      {
+        "Label": "Doku · README.md · GopeedLab/gopeed",
+        "Url": "https://github.com/GopeedLab/gopeed/blob/65b1215b5e234aa105ba5c5abc96bb08d7edd572/README.md#L41"
+      },
+      {
+        "Label": "Code · rpc.go · GopeedLab/gopeed",
+        "Url": "https://github.com/GopeedLab/gopeed/blob/65b1215b5e234aa105ba5c5abc96bb08d7edd572/pkg/download/engine/webview/rpc.go#L5"
+      }
+    ],
+    "Connection": "The browser or desktop interface controls the download core. Extensions can translate a page link into individual resources.",
+    "Functions": [
+      "Own solvers with preview, input fields and permitted target hosts",
+      "Version status and changes per module",
+      "Processing events without disclosure of credentials."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 5,
+    "Name": "qBittorrent Enhanced Edition",
+    "Group": "Torrents, magnets and seeding",
+    "Title": "Explainable Peer Rules",
+    "Scope": "Project code · selected modules",
+    "Observation": "The Enhanced output breaks down peer characteristics into rules and integrates their evaluation into connection events.",
+    "Available": "Peers, trackers, piece testing and seeding exist, and the full enhanced control logic is open.",
+    "Next": "Display the list's rule name, field, reason and source in the peer detail. Simulate changes first using already known peers. Temporary exceptions per torrent and separate filter statistics from erroneous data.",
+    "Check": "An exception for torrent A does not affect torrent B. An unreadable rule is rejected with row number and the old set of rules remains active.",
+    "Modules": [
+      "Engine.TorrentDiagnostics.cs",
+      "Torrent.PeerExchange.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "peer_filter.hpp · match_peer",
+        "Url": "https://github.com/c0re100/qBittorrent-Enhanced-Edition/blob/4521235ed075c51618bbf17b40812625b665e2c0/src/base/bittorrent/peer_filter.hpp#L53"
+      },
+      {
+        "Label": "peer_filter_plugin.hpp · on_extension_handshake",
+        "Url": "https://github.com/c0re100/qBittorrent-Enhanced-Edition/blob/4521235ed075c51618bbf17b40812625b665e2c0/src/base/bittorrent/peer_filter_plugin.hpp#L30"
+      },
+      {
+        "Label": "torrentimpl.cpp · updateTrackerEntryStatus",
+        "Url": "https://github.com/c0re100/qBittorrent-Enhanced-Edition/blob/4521235ed075c51618bbf17b40812625b665e2c0/src/base/bittorrent/torrentimpl.cpp#L112"
+      },
+      {
+        "Label": "qBittorrent · separate profile",
+        "Url": "https://github.com/qbittorrent/qBittorrent/wiki/How-to-use-portable-mode"
+      },
+      {
+        "Label": "Doku · README.md · c0re100/qBittorrent-Enhanced-Edition",
+        "Url": "https://github.com/c0re100/qBittorrent-Enhanced-Edition/blob/4521235ed075c51618bbf17b40812625b665e2c0/README.md#L1"
+      },
+      {
+        "Label": "Code · connection.cpp · c0re100/qBittorrent-Enhanced-Edition",
+        "Url": "https://github.com/c0re100/qBittorrent-Enhanced-Edition/blob/4521235ed075c51618bbf17b40812625b665e2c0/src/base/http/connection.cpp#L2"
+      }
+    ],
+    "Connection": "Torrent peers, trackers, DHT, local search and web interface are separate paths. rules in the extended client can affect individual peer connections.",
+    "Functions": [
+      "Reason and origin for each rejected source",
+      "Protocol and transmitted tested bytes",
+      "Exceptions per task",
+      "Private torrents without public sources."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 6,
+    "Name": "Ghost Downloader 3",
+    "Group": "Streaming and audio",
+    "Title": "Task views and provider accounts",
+    "Scope": "Project code · selected modules",
+    "Observation": "Ghost separates status and category filters, the display of limits and the registration for individual providers.",
+    "Available": "There are global limits, categories, packages, hoster accounts and search filters. Local TXT tracker lists can be filtered and selected as unchecked candidates. Local comparison of server.met and nodes.dat shows discarded and duplicate records before selection. Public arXiv links can be pre-recorded as PDF. Individual GitHub files can be adopted with fixed commit.",
+    "Next": "Offer views stored in the download list for ongoing, throttled, faulty and finished tasks. Show effective limit per order and its origin. Offer the appropriate login to the account dialog when changing providers.",
+    "Check": "Switching from Active to Ready does not change a queue, and an expired account will only stop the affected orders and appear in the report without any credentials.",
+    "Modules": [
+      "Engine.Tasks.cs",
+      "ContentCategories.cs",
+      "Engine.LocalSourceReview.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "task_page.py · FilterMode",
+        "Url": "https://github.com/XiaoYouChR/Ghost-Downloader-3/blob/a04038f0fec974dedb45f062d2b90e1c3dce1f2e/app/view/pages/task_page.py#L33"
+      },
+      {
+        "Label": "setting_cards.py · ScanLoginDialog",
+        "Url": "https://github.com/XiaoYouChR/Ghost-Downloader-3/blob/a04038f0fec974dedb45f062d2b90e1c3dce1f2e/features/bili_pack/setting_cards.py#L42"
+      },
+      {
+        "Label": "task.py · TaskOptions",
+        "Url": "https://github.com/XiaoYouChR/Ghost-Downloader-3/blob/a04038f0fec974dedb45f062d2b90e1c3dce1f2e/app/models/task.py#L95"
+      },
+      {
+        "Label": "Doku · README.md · XiaoYouChR/Ghost-Downloader-3",
+        "Url": "https://github.com/XiaoYouChR/Ghost-Downloader-3/blob/a04038f0fec974dedb45f062d2b90e1c3dce1f2e/README.md#L73"
+      },
+      {
+        "Label": "Code · aria2_rpc.py · XiaoYouChR/Ghost-Downloader-3",
+        "Url": "https://github.com/XiaoYouChR/Ghost-Downloader-3/blob/a04038f0fec974dedb45f062d2b90e1c3dce1f2e/app/services/aria2_rpc.py#L163"
+      }
+    ],
+    "Connection": "The packages include web, FTP, HLS, BitTorrent and eD2k. The supplied tracker, server and Kad lists can be examined independently of the interface.",
+    "Functions": [
+      "Tracker-TXT, server.met and nodes.dat with preview",
+      "ZIP Selection, GitHub Releases, Hugging Face and ArXiv as Separate Providers",
+      "Media profiles and errors per processing step."
+    ],
+    "Extensions": [
+      {
+        "Name": "arxiv_pack",
+        "Module": "Engine.BuiltinResolvers.cs",
+        "Status": "Core feature",
+        "Detail": "Convert abstract, HTML and PDF links into a PDF job. Archive identifier and version number are retained."
+      },
+      {
+        "Name": "bili_pack",
+        "Module": "Engine.YouTube.cs",
+        "Status": "Open",
+        "Detail": "A separate bilibili parser for squadrons and separate segments is missing."
+      },
+      {
+        "Name": "bittorrent_pack",
+        "Module": "Torrent.cs",
+        "Status": "Core feature",
+        "Detail": "Process magnet and torrent, select files and check downloaded pieces."
+      },
+      {
+        "Name": "ed2k_pack",
+        "Module": "Engine.Ed2k.cs",
+        "Status": "Core feature",
+        "Detail": "Convert eD2k file links into orders, assign sources and check sections."
+      },
+      {
+        "Name": "ffmpeg_pack",
+        "Module": "MediaMuxer.cs",
+        "Status": "Partial",
+        "Detail": "Audio and video connect. Independent installation or update of the external FFmpeg output is missing."
+      },
+      {
+        "Name": "ftp_pack",
+        "Module": "Ftp.cs",
+        "Status": "Core feature",
+        "Detail": "Transmission via FTP and passive FTPS and resume interrupted transmissions."
+      },
+      {
+        "Name": "github_pack",
+        "Module": "Engine.BuiltinResolvers.cs",
+        "Status": "Partial",
+        "Detail": "Select releases, directories and individual files with a fixed commit. Mobile branch links to individual files remain open."
+      },
+      {
+        "Name": "http_pack",
+        "Module": "HttpRanges.cs",
+        "Status": "Core feature",
+        "Detail": "Request HTTP files in areas and check the responses before joining them."
+      },
+      {
+        "Name": "huggingface_pack",
+        "Module": "Engine.BuiltinResolvers.cs",
+        "Status": "Partial",
+        "Detail": "Select public models, records and individual files. Private repositories are excluded."
+      },
+      {
+        "Name": "m3u8_pack",
+        "Module": "Hls.cs",
+        "Status": "Core feature",
+        "Detail": "Read HLS playlists, load segments and assign separate sound tracks."
+      },
+      {
+        "Name": "wrapped_link_pack",
+        "Module": "Engine.BuiltinResolvers.cs",
+        "Status": "Partial",
+        "Detail": "Read Thunder, FlashGet and QQDL links in UTF-8 locally. Only public HTTPS single files without parameters."
+      },
+      {
+        "Name": "yt_dlp_pack",
+        "Module": "Engine.YouTube.cs",
+        "Status": "Partial",
+        "Detail": "Optional media resolution for YouTube. The entire list of supported sites is not yet covered."
+      },
+      {
+        "Name": "zip_pack",
+        "Module": "ArchiveExtraction.cs",
+        "Status": "Core feature",
+        "Detail": "Treat ZIP archives in the unpacking process and check destination paths."
+      }
+    ]
+  },
+  {
+    "Id": 7,
+    "Name": "Mister Download Manager",
+    "Group": "Video and browser",
+    "Title": "Browsers, video helpers and link collectors",
+    "Scope": "Project code · selected modules",
+    "Observation": "Mister Download Manager bundles page finds into selectable packages, torrent details and mobile controls in separate modules, and the local build includes CLI, MCP and browser host.",
+    "Available": "Own Chromium extension, page break, order list, image selection, YouTube single video as well as HLS and DASH are available.",
+    "Next": "Build a setup dialogue for helper path, version, origin and proof of integrity. derive browser status per browser from the actual contact. show playlists and multipage galleries with duplicate preview and separate sound selection as packages. Remote control only after explicit coupling.",
+    "Check": "A simulated page provides a video, two audio tracks and a double image, the preview contains an image and the selected language, and a rejected handover allows the browser to download.",
+    "Modules": [
+      "Engine.BrowserPackages.cs",
+      "Engine.PageLinks.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "grabber.rs · package_box",
+        "Url": "https://github.com/anefzaoui/misterdownloadmanager/blob/7f90172dc72c0505199ebff8137f4b4a53a9b187/crates/app/src/grabber.rs#L1256"
+      },
+      {
+        "Label": "torrents.rs · TorrentSpec",
+        "Url": "https://github.com/anefzaoui/misterdownloadmanager/blob/7f90172dc72c0505199ebff8137f4b4a53a9b187/crates/app/src/torrents.rs#L21"
+      },
+      {
+        "Label": "phonekit.rs · TOUCH",
+        "Url": "https://github.com/anefzaoui/misterdownloadmanager/blob/7f90172dc72c0505199ebff8137f4b4a53a9b187/crates/app/src/phonekit.rs#L31"
+      },
+      {
+        "Label": "helpers.rs · probe",
+        "Url": "https://github.com/anefzaoui/misterdownloadmanager/blob/7f90172dc72c0505199ebff8137f4b4a53a9b187/crates/app/src/helpers.rs#L31"
+      },
+      {
+        "Label": "helperstatus.rs · ytdlp_ready",
+        "Url": "https://github.com/anefzaoui/misterdownloadmanager/blob/7f90172dc72c0505199ebff8137f4b4a53a9b187/crates/app/src/helperstatus.rs#L41"
+      },
+      {
+        "Label": "extension.rs · browsers",
+        "Url": "https://github.com/anefzaoui/misterdownloadmanager/blob/7f90172dc72c0505199ebff8137f4b4a53a9b187/crates/app/src/extension.rs#L2"
+      },
+      {
+        "Label": "gallerydlg.rs · GalleryAdd",
+        "Url": "https://github.com/anefzaoui/misterdownloadmanager/blob/7f90172dc72c0505199ebff8137f4b4a53a9b187/crates/app/src/gallerydlg.rs#L18"
+      },
+      {
+        "Label": "Doku · README.md · anefzaoui/misterdownloadmanager",
+        "Url": "https://github.com/anefzaoui/misterdownloadmanager/blob/7f90172dc72c0505199ebff8137f4b4a53a9b187/README.md#L207"
+      },
+      {
+        "Label": "Code · rpc.rs · anefzaoui/misterdownloadmanager",
+        "Url": "https://github.com/anefzaoui/misterdownloadmanager/blob/7f90172dc72c0505199ebff8137f4b4a53a9b187/crates/aria2/src/rpc.rs#L21"
+      }
+    ],
+    "Connection": "A browser extension sends orders via a local host. Web retrieval, format determination with yt-dlp and merging via FFmpeg are separate steps.",
+    "Functions": [
+      "Browser status per profile and handover confirmation",
+      "Pause pro Website",
+      "List of media on this page",
+      "Helper version, origin, progress, subtitles and soundtrack selection."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 8,
+    "Name": "AB Download Manager",
+    "Group": "Queues and connections",
+    "Title": "Continue and schedules per profile",
+    "Scope": "Project code · selected modules",
+    "Observation": "The HTTP job records the progress before a new attempt. The evaluation of content range can be tested separately.",
+    "Available": "Sub-areas, priorities, weekly plan and resumption exist.",
+    "Next": "Set per queue day window, time zone and speed profile. Differentiate in detail between manually paused, waiting for time window and repetition. Detect an invalid start offset before attaching it.",
+    "Check": "A 206 response starts one byte too early, nothing is attached, and a manual stop will remain even after the next window of time begins.",
+    "Modules": [
+      "HttpRanges.cs",
+      "Engine.Tasks.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "HttpDownloadJob.kt · downloadedSizeBeforeRetry",
+        "Url": "https://github.com/amir1376/ab-download-manager/blob/7d7c936248930637f304193ccf2af14e39d4ee31/downloader/core/src/commonMain/kotlin/ir/amirab/downloader/downloaditem/http/HttpDownloadJob.kt#L65"
+      },
+      {
+        "Label": "RangeHeaderExtractor.kt · getContentRange",
+        "Url": "https://github.com/amir1376/ab-download-manager/blob/7d7c936248930637f304193ccf2af14e39d4ee31/downloader/core/src/commonMain/kotlin/ir/amirab/downloader/connection/response/headers/RangeHeaderExtractor.kt#L10"
+      },
+      {
+        "Label": "Doku · README.md · amir1376/ab-download manager",
+        "Url": "https://github.com/amir1376/ab-download-manager/blob/7d7c936248930637f304193ccf2af14e39d4ee31/README.md#L27"
+      },
+      {
+        "Label": "Code · Bootstrap.kt · amir1376/ab-download manager",
+        "Url": "https://github.com/amir1376/ab-download-manager/blob/7d7c936248930637f304193ccf2af14e39d4ee31/shared/app/src/commonMain/kotlin/com/abdownloadmanager/shared/ui/Bootstrap.kt#L1"
+      },
+      {
+        "Label": "AppSSLFactoryProvider.kt · checkServerTrusted",
+        "Url": "https://github.com/amir1376/ab-download-manager/blob/7d7c936248930637f304193ccf2af14e39d4ee31/shared/app/src/commonMain/kotlin/com/abdownloadmanager/shared/util/AppSSLFactoryProvider.kt#L43"
+      },
+      {
+        "Label": "AppSettingsStorage.kt · ignoreSSLCertificates",
+        "Url": "https://github.com/amir1376/ab-download-manager/blob/7d7c936248930637f304193ccf2af14e39d4ee31/desktop/app/src/main/kotlin/com/abdownloadmanager/desktop/storage/AppSettingsStorage.kt#L87"
+      },
+      {
+        "Label": "Di.kt · ignoreHostNameVerification",
+        "Url": "https://github.com/amir1376/ab-download-manager/blob/7d7c936248930637f304193ccf2af14e39d4ee31/desktop/app/src/main/kotlin/com/abdownloadmanager/desktop/di/Di.kt#L638"
+      }
+    ],
+    "Connection": "Browser integration, CLI and interface take on tasks. When resuming, the server response and the identity of the resource determine the usability of existing parts.",
+    "Functions": [
+      "Time window and speed limits per queue",
+      "Detecting invalid sub-areas",
+      "Show file conflict before start",
+      "Continue interrupted downloads grouped.",
+      "Version balance 1.12.0 · ignoreSSLCertificates concerns the verification of the certificate chain and target name."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 9,
+    "Name": "rayburst",
+    "Group": "Streaming and audio",
+    "Title": "Events and browser diagnosis",
+    "Scope": "Project code · selected modules",
+    "Observation": "Rayburst separates the monitoring of tasks, browser host installation and eD2k start data.",
+    "Available": "Own events, native messaging, last contact and eD2k import are present. local comparison of server.met and nodes.dat shows discarded and duplicate records before selection.",
+    "Next": "Display installation path for each browser, expected hostname, log version and last handshake. Report metadata phase and payload phase together. Disclose the origin and age of start lists before importing eD2k.",
+    "Check": "Two identical closing events result in a notification, and an outdated manifest is presented as a separate error without launching the browser.",
+    "Modules": [
+      "Engine.BrowserCapture.cs",
+      "Engine.Ed2k.cs",
+      "Engine.LocalSourceReview.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "monitor.rs · is_metadata_task",
+        "Url": "https://github.com/AnInsomniacy/rayburst/blob/82445ac00de4429b898a2146c73eea152aea2bb0/src-tauri/src/services/monitor.rs#L220"
+      },
+      {
+        "Label": "native_messaging.rs · inspect_executable",
+        "Url": "https://github.com/AnInsomniacy/rayburst/blob/82445ac00de4429b898a2146c73eea152aea2bb0/src-tauri/src/native_messaging.rs#L402"
+      },
+      {
+        "Label": "ed2k.rs · SERVER_MET_FILE",
+        "Url": "https://github.com/AnInsomniacy/rayburst/blob/82445ac00de4429b898a2146c73eea152aea2bb0/src-tauri/src/commands/ed2k.rs#L7"
+      },
+      {
+        "Label": "Doku · README.md · AnInsomniacy/rayburst",
+        "Url": "https://github.com/AnInsomniacy/rayburst/blob/82445ac00de4429b898a2146c73eea152aea2bb0/README.md#L31"
+      },
+      {
+        "Label": "Code · rpc.rs · AnInsomniacy/rayburst",
+        "Url": "https://github.com/AnInsomniacy/rayburst/blob/82445ac00de4429b898a2146c73eea152aea2bb0/src-tauri/src/aria2/rpc.rs#L1"
+      }
+    ],
+    "Connection": "There are separate settings for control, torrent, eD2k server and Kad.",
+    "Functions": [
+      "Compare source versions",
+      "Browser events with receipt",
+      "Show channel status for TCP and UDP",
+      "Treat blocked lists as your own preview."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 10,
+    "Name": "FluxDown",
+    "Group": "Queues and connections",
+    "Title": "Handover, FTPS and HLS continuation",
+    "Scope": "Project code · selected modules",
+    "Observation": "In FluxDown 0.6.14, CaptureTransaction encapsulates the takeover. CAPTURE_WORK_BUDGET is in the compared development branch. The FTP path separates passive data channels. HLS stores proof of continuation.",
+    "Available": "Browser handover, passive FTPS and separate tracks are available for HLS recordings. GitHub has file previews for fixed commit permalinks.",
+    "Next": "Make the job identifier visible from browser to finished status. Control and data channel provided separately with route proof. Bind an HLS checkpoint to playlist, initialization segment and track and discard it when changes occur.",
+    "Check": "A simulated new initialization file with a segment number that remains the same is detected and, if there is no protected data route, no direct FTPS attempt is started.",
+    "Modules": [
+      "Ftp.cs",
+      "Hls.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "capture.rs · CAPTURE_WORK_BUDGET",
+        "Url": "https://github.com/zerx-lab/FluxDown/blob/649ef0f33978bf0b94acb5e793039e91be08eede/native/agent/src/capture.rs#L33"
+      },
+      {
+        "Label": "ftp_downloader.rs · passive_stream_builder",
+        "Url": "https://github.com/zerx-lab/FluxDown/blob/649ef0f33978bf0b94acb5e793039e91be08eede/native/engine/src/ftp_downloader.rs#L228"
+      },
+      {
+        "Label": "resume.rs · parse_resume_checkpoint",
+        "Url": "https://github.com/zerx-lab/FluxDown/blob/649ef0f33978bf0b94acb5e793039e91be08eede/native/engine/src/hls_downloader/resume.rs#L11"
+      },
+      {
+        "Label": "v0.6.14 · CaptureTransaction",
+        "Url": "https://github.com/zerx-lab/FluxDown/blob/66fb030eeb7bc819a00c0f6ac1a049365d6f1e86/native/agent/src/capture.rs#L118"
+      },
+      {
+        "Label": "Doku · README.md · zerx-lab/FluxDown",
+        "Url": "https://github.com/zerx-lab/FluxDown/blob/649ef0f33978bf0b94acb5e793039e91be08eede/README.md#L40"
+      },
+      {
+        "Label": "Code · rpc.rs · zerx-lab/FluxDown",
+        "Url": "https://github.com/zerx-lab/FluxDown/blob/649ef0f33978bf0b94acb5e793039e91be08eede/native/daemon/src/rpc.rs#L1"
+      }
+    ],
+    "Connection": "The background service accepts orders from the browser and interface. Plugin manifests declare solvers, settings and rights. A declaration does not occupy execution.",
+    "Functions": [
+      "Map GitHub and model downloads, HLS variants, file name cleanup and cloud shares individually",
+      "Show changes in rights during updates",
+      "Restart after a change of manifest."
+    ],
+    "Extensions": [
+      {
+        "Name": "accountdl@accountdl",
+        "Module": "Engine.Accounts.cs",
+        "Status": "Partial",
+        "Detail": "Assign accounts to a supported provider. Providers from the third-party module must be matched individually."
+      },
+      {
+        "Name": "ancho5515@smart-range",
+        "Module": "HttpRanges.cs",
+        "Status": "Partial",
+        "Detail": "Check area responses and load data section by section, and the same strategy for section size is unoccupied."
+      },
+      {
+        "Name": "community@m3u8-pro",
+        "Module": "Hls.cs",
+        "Status": "Partial",
+        "Detail": "Evaluate variants, audio groups and running HLS lists. Additional options of the Pro package are open."
+      },
+      {
+        "Name": "fluxdown@github-accel",
+        "Module": "Engine.BuiltinResolvers.cs",
+        "Status": "Partial",
+        "Detail": "Determine GitHub direct targets for selected files."
+      },
+      {
+        "Name": "fluxdown@youtube-down",
+        "Module": "Engine.YouTube.cs",
+        "Status": "Partial",
+        "Detail": "Dissolve YouTube sources and prepare media selection. Lists and accounts need their own audits."
+      },
+      {
+        "Name": "g9wp@filename-sanitizer",
+        "Module": "Engine.cs",
+        "Status": "Core feature",
+        "Detail": "Clean up invalid characters in the destination filename before saving."
+      },
+      {
+        "Name": "gulanthys@anime-archive",
+        "Module": "SearchMedia.cs",
+        "Status": "Partial",
+        "Detail": "Filter anime, season and episode. The provider's archive is not connected."
+      },
+      {
+        "Name": "gulanthys@bilibili-bangumi",
+        "Module": "Hls.cs",
+        "Status": "Open",
+        "Detail": "Breaking down Bangumi series in episodes and available tracks remains open."
+      },
+      {
+        "Name": "gulanthys@fluxdown-douyin",
+        "Module": "Engine.PageLinks.cs",
+        "Status": "Open",
+        "Detail": "A separate resolver for Douyin releases and short links is missing."
+      },
+      {
+        "Name": "hoohcool@hf-accel",
+        "Module": "Engine.BuiltinResolvers.cs",
+        "Status": "Partial",
+        "Detail": "File list and order selection for Hugging Face are available. Special mirrors are missing."
+      },
+      {
+        "Name": "m3u8-resolver@cocolight",
+        "Module": "Hls.cs",
+        "Status": "Core feature",
+        "Detail": "Resolve M3U8 lists in variants and available segments."
+      },
+      {
+        "Name": "musicdl@musicdl",
+        "Module": "SearchMedia.cs",
+        "Status": "Open",
+        "Detail": "Music filters are present. Access to the provider-specific titles of the plugin is missing."
+      },
+      {
+        "Name": "myderr@quark-share",
+        "Module": "Engine.Accounts.cs",
+        "Status": "Open",
+        "Detail": "For Quark, the file list of a share and the tested resolution of the download destinations are missing."
+      }
+    ]
+  },
+  {
+    "Id": 11,
+    "Name": "imFile Desktop",
+    "Group": "Multiple sources and Metalink",
+    "Title": "Selection across multiple engines",
+    "Scope": "Project code · selected modules",
+    "Observation": "The file keeps selected jobs and the engine ID you are looking at separately. The interface assigns eD2k entries and other transfers to common tabs.",
+    "Available": "MultiTunnelDL keeps different protocols in a list with its own IDs and central actions.",
+    "Next": "Split multiple actions by ability, show who can pause, resume or only be removed in advance, save external IDs together with the client and reassign them after restarting it, import foreign databases only read.",
+    "Check": "Two external clients report the same numeric ID. Only the selected order is paused. An unsupported process gets its own return status.",
+    "Modules": [
+      "Engine.Tasks.cs",
+      "Services.TorrentClients.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "EngineClient.js · changeGlobalOption",
+        "Url": "https://github.com/imfile-io/imfile-desktop/blob/205c744cd04e1c0257ff94bd01b1175f6b319a77/src/main/core/EngineClient.js#L55"
+      },
+      {
+        "Label": "task.js · UPDATE_SELECTED_TASK_KEY_LIST",
+        "Url": "https://github.com/imfile-io/imfile-desktop/blob/205c744cd04e1c0257ff94bd01b1175f6b319a77/src/renderer/store/modules/task.js#L97"
+      },
+      {
+        "Label": "ConfigManager.js · setSystemConfig",
+        "Url": "https://github.com/imfile-io/imfile-desktop/blob/205c744cd04e1c0257ff94bd01b1175f6b319a77/src/main/core/ConfigManager.js#L179"
+      },
+      {
+        "Label": "Doku · README.md · imfile-io/imfile-desktop",
+        "Url": "https://github.com/imfile-io/imfile-desktop/blob/205c744cd04e1c0257ff94bd01b1175f6b319a77/README.md#L17"
+      },
+      {
+        "Label": "Code · tracker.js · imfile-io/imfile-desktop",
+        "Url": "https://github.com/imfile-io/imfile-desktop/blob/205c744cd04e1c0257ff94bd01b1175f6b319a77/src/shared/utils/tracker.js#L3"
+      }
+    ],
+    "Connection": "The interface separates engine control and transfer state. Trackers, Kad initial contacts and eD2k server lists have their own fields. RPC is not a file or peer source.",
+    "Functions": [
+      "Show backend per order",
+      "Select torrent/area retrieval",
+      "Compare resolutions and tracker changes first",
+      "Keep specifications and current state separate."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 12,
+    "Name": "GeZi-downloader",
+    "Group": "Cloud shares",
+    "Title": "Cloud links with expiration date",
+    "Scope": "Project code · selected modules",
+    "Observation": "GeZi separates the resolution of a quark share from the segmented transfer, and the downloader checks the length and range validator for a renewed link.",
+    "Available": "Public direct links, accounts and file selection for your own extensions exist. Quark is a planned adapter.",
+    "Next": "Renew an expired destination exactly once through the same account and file ID. Changes to length or validator prevent attachment.",
+    "Check": "A simulated renewed URL of a different size stops at the last secure checkpoint.",
+    "Modules": [
+      "Accounts.FileProviders.cs",
+      "HttpRanges.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "FusionDownloader.cs · LinkLengthMismatchException",
+        "Url": "https://github.com/huaotem-bot/GeZi-downloader/blob/3fbdc862637c6de8da2e3d5fd22b66d237721ec8/src/GeZi.DownloadEngine/Fusion/FusionDownloader.cs#L927"
+      },
+      {
+        "Label": "QuarkClient.ShareLinks.cs · TryReResolveShareTokenAsync",
+        "Url": "https://github.com/huaotem-bot/GeZi-downloader/blob/3fbdc862637c6de8da2e3d5fd22b66d237721ec8/src/GeZi.Providers/Quark/QuarkClient.ShareLinks.cs#L93"
+      },
+      {
+        "Label": "Doku · README.md · huaotem-bot/GeZi downloader",
+        "Url": "https://github.com/huaotem-bot/GeZi-downloader/blob/3fbdc862637c6de8da2e3d5fd22b66d237721ec8/README.md#L94"
+      },
+      {
+        "Label": "Code · ShareSession.cs · huaotem-bot/GeZi-downloader",
+        "Url": "https://github.com/huaotem-bot/GeZi-downloader/blob/3fbdc862637c6de8da2e3d5fd22b66d237721ec8/src/GeZi/ShareSession.cs#L1"
+      }
+    ],
+    "Connection": "A share link may require a limited-time session before file transfer, and the local .NET configuration also regulates runtime and assembly bindings.",
+    "Functions": [
+      "Release under approval",
+      "Only accept selected subfolders",
+      "Observe the process",
+      "Resume retrieval only if the file matches.",
+      "The .NET methods indicate, among other things, segment planning, buffering, resumption, QR registration and separate provider adapters for Quark, UC, Aliyun and Xunlei."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 13,
+    "Name": "Varia",
+    "Group": "Streaming and audio",
+    "Title": "Original sound and planned media jobs",
+    "Scope": "Project code · selected modules",
+    "Observation": "Varia v2026.11.16 assigns sound and video variants to each other and distinguishes causes of pauses. The unique function is_original_audio_track is present in the compared development branch.",
+    "Available": "HLS, DASH, tone selection, FFmpeg and scheduling are integrated.",
+    "Next": "In the media profile, store original sound, preferred language, pure audio, format and target quality, display the reason for each pause, offer an alternative before recording if there is no desired language and log the selection.",
+    "Check": "An artificial playlist contains synchronized version and original sound, the profile selects the original track, a manually paused task is stopped when a seat is cleared.",
+    "Modules": [
+      "Hls.cs",
+      "Engine.YouTube.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "thread.py · paused_because_exceeds_limit",
+        "Url": "https://github.com/giantpinkrobots/varia/blob/ab1f0808e8379526dc7cb48cfc21a2c0ab607249/src/download/thread.py#L56"
+      },
+      {
+        "Label": "scheduler.py · schedule_downloads",
+        "Url": "https://github.com/giantpinkrobots/varia/blob/ab1f0808e8379526dc7cb48cfc21a2c0ab607249/src/download/scheduler.py#L5"
+      },
+      {
+        "Label": "videos.py · is_original_audio_track",
+        "Url": "https://github.com/giantpinkrobots/varia/blob/ab1f0808e8379526dc7cb48cfc21a2c0ab607249/src/download/videos.py#L36"
+      },
+      {
+        "Label": "v2026.11.16 · audio_formats",
+        "Url": "https://github.com/giantpinkrobots/varia/blob/85cf3cb13d28dc0edc5ef203201d57273c68f7a8/src/download/videos.py#L198"
+      },
+      {
+        "Label": "Doku · README.md · giantpinkrobots/varia",
+        "Url": "https://github.com/giantpinkrobots/varia/blob/ab1f0808e8379526dc7cb48cfc21a2c0ab607249/README.md#L14"
+      },
+      {
+        "Label": "Code · server.py · giantpinkrobots/varia",
+        "Url": "https://github.com/giantpinkrobots/varia/blob/ab1f0808e8379526dc7cb48cfc21a2c0ab607249/src/server.py#L1"
+      }
+    ],
+    "Connection": "Media resolution and download are separately controllable. Configurations distinguish local processing, remote access, segment number and available torrent functions.",
+    "Functions": [
+      "Select original sound and other audio tracks",
+      "Combining schedule and minimum bandwidth",
+      "Archive preview and conscious decision about remaining files."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 14,
+    "Name": "hydra",
+    "Group": "Multiple sources and Metalink",
+    "Title": "Slow sections and mirrors",
+    "Scope": "Project code · selected modules",
+    "Observation": "Hydra dynamically divides open areas and limits repairs per pass, distinguishing between embedded and separate clay.",
+    "Available": "Sub-areas, adaptive parallel boundaries, HLS and source change are available.",
+    "Next": "Show time and remaining amount per section, redistribute a slow area only after several measurements, keep the already written portion and discard delayed responses.",
+    "Check": "A slow mirror, after redistribution, provides data late, each area is confirmed exactly once, and embedded sound does not produce a second sound track.",
+    "Modules": [
+      "HttpRanges.cs",
+      "Engine.Metalink.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "sched.rs · STEAL_QUANTUM",
+        "Url": "https://github.com/ja7ad/hydra/blob/63cbf21d95723b6e9c2bf4d6b6da1fbfc904749c/crates/hydra-core/src/sched.rs#L14"
+      },
+      {
+        "Label": "http.rs · content_range_total_is_the_size_fallback",
+        "Url": "https://github.com/ja7ad/hydra/blob/63cbf21d95723b6e9c2bf4d6b6da1fbfc904749c/crates/hydra-net/src/http.rs#L3422"
+      },
+      {
+        "Label": "hls.rs · in_band_audio_is_not_fetched_as_a_second_track",
+        "Url": "https://github.com/ja7ad/hydra/blob/63cbf21d95723b6e9c2bf4d6b6da1fbfc904749c/crates/hydra-stream/src/hls.rs#L2449"
+      },
+      {
+        "Label": "Doku · README.md · ja7ad/hydra",
+        "Url": "https://github.com/ja7ad/hydra/blob/63cbf21d95723b6e9c2bf4d6b6da1fbfc904749c/README.md#L514"
+      },
+      {
+        "Label": "Code · plugins.rs · ja7ad/hydra",
+        "Url": "https://github.com/ja7ad/hydra/blob/63cbf21d95723b6e9c2bf4d6b6da1fbfc904749c/crates/hydra-cli/src/plugins.rs#L99"
+      }
+    ],
+    "Connection": "Download core, browser host and WebAssembly modules have different tasks. The module types tested concern torrent and video. Rights and storage limits are in the manifest.",
+    "Functions": [
+      "Observing segment speed",
+      "Reschedule Slow Sections to Equivalent Mirrors",
+      "Module claims and version",
+      "Do not run an untested extension."
+    ],
+    "Extensions": [
+      {
+        "Name": "hydra.torrent",
+        "Module": "Torrent.cs",
+        "Status": "Core feature",
+        "Detail": "Torrent metadata, file selection and piece checking in your own client."
+      },
+      {
+        "Name": "hydra.youtube",
+        "Module": "Engine.YouTube.cs",
+        "Status": "Partial",
+        "Detail": "YouTube link and format selection are connected. The equality of options is unchecked."
+      }
+    ]
+  },
+  {
+    "Id": 15,
+    "Name": "PikaTorrent",
+    "Group": "Torrents, magnets and seeding",
+    "Title": "Reproduction of pieces tested",
+    "Scope": "Project code · selected modules",
+    "Observation": "PikaTorrent waits for matching torrent pieces before outputting a file area.The player manages buffers and subtitles separately.",
+    "Available": "File selection, piece checking and local player exist. playback from incomplete torrents is still open.",
+    "Next": "Prioritize a read area around the playback position, reset the previous priority after a jump, deliver only tested bytes and pause playback at a time-determined gap, and do not open a public streaming interface.",
+    "Check": "A jump hits a damaged piece, the player waits for it to be checked again, and canceling restores the original piece priority.",
+    "Modules": [
+      "Engine.TorrentFileStatus.cs",
+      "Torrent.Parallel.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "streaming_server.dart · _waitForPieces",
+        "Url": "https://github.com/G-Ray/pikatorrent/blob/7fa3cced9e0dd15778c8d55474f0a3165c8c6cca/app/lib/utils/streaming_server.dart#L94"
+      },
+      {
+        "Label": "torrent_player.dart · setSubtitleTrack",
+        "Url": "https://github.com/G-Ray/pikatorrent/blob/7fa3cced9e0dd15778c8d55474f0a3165c8c6cca/app/lib/widgets/torrent_player/torrent_player.dart#L164"
+      },
+      {
+        "Label": "Doku · README.md · G-Ray/Pikatorrent",
+        "Url": "https://github.com/G-Ray/pikatorrent/blob/7fa3cced9e0dd15778c8d55474f0a3165c8c6cca/README.md#L5"
+      },
+      {
+        "Label": "Code · session.dart · G-Ray/pikatorrent",
+        "Url": "https://github.com/G-Ray/pikatorrent/blob/7fa3cced9e0dd15778c8d55474f0a3165c8c6cca/app/lib/engine/session.dart#L22"
+      }
+    ],
+    "Connection": "The torrent session receives metadata and verifies pieces, and only contiguous sections are a suitable basis for playback.",
+    "Functions": [
+      "Prioritize files",
+      "Mark playable area and buffer",
+      "Plan jump targets at unit boundaries",
+      "Separate status of local file and swarm."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 16,
+    "Name": "aria2-next",
+    "Group": "Multiple sources and Metalink",
+    "Title": "Uniform Task Model for Web and Kad",
+    "Scope": "Project code · selected modules",
+    "Observation": "aria2-next performs HTTP tasks and eD2k transfers separately and maintains its own Kad contacts.",
+    "Available": "HTTP, eD2k, Kad and Source View exist in your own engine.",
+    "Next": "Display the origin, date and confirmation level of Kad contacts. First group hints for HTTP and eD2k finds of the same name. Only when file equality is proven do you assign the same library entry. An RPC adapter gets its own namespace.",
+    "Check": "Same name and length for other bytes remain separate; identical contents receive two confirmed sources and retain their origin identifier.",
+    "Modules": [
+      "Engine.Ed2k.cs",
+      "Engine.ContentSlots.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "Ed2kTask.cc · modificationTime",
+        "Url": "https://github.com/AnInsomniacy/aria2-next/blob/86d0a1b18eb0637bf299ac45b37952b34ddff038/src/ed2k/Ed2kTask.cc#L38"
+      },
+      {
+        "Label": "KadRouting.cc · sameEndpoint",
+        "Url": "https://github.com/AnInsomniacy/aria2-next/blob/86d0a1b18eb0637bf299ac45b37952b34ddff038/src/ed2k/KadRouting.cc#L26"
+      },
+      {
+        "Label": "HttpTask.cc · extensionFor",
+        "Url": "https://github.com/AnInsomniacy/aria2-next/blob/86d0a1b18eb0637bf299ac45b37952b34ddff038/src/http/HttpTask.cc#L38"
+      },
+      {
+        "Label": "Doku · README.md · AnInsomniacy/aria2-next",
+        "Url": "https://github.com/AnInsomniacy/aria2-next/blob/86d0a1b18eb0637bf299ac45b37952b34ddff038/README.md#L27"
+      },
+      {
+        "Label": "Code · Kad.h · AnInsomniacy/aria2-next",
+        "Url": "https://github.com/AnInsomniacy/aria2-next/blob/86d0a1b18eb0637bf299ac45b37952b34ddff038/src/ed2k/Kad.h#L6"
+      }
+    ],
+    "Connection": "Web mirrors and Kad contacts require different identity and verification procedures, and the project sources contain a separate Kad component.",
+    "Functions": [
+      "Common contract status with separate hash type",
+      "Queue and resumption",
+      "Make server, peer and local file errors distinguishable."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 17,
+    "Name": "YunGet",
+    "Group": "Cloud shares",
+    "Title": "Multiple cloud accounts and quotas",
+    "Scope": "Project code · selected modules",
+    "Observation": "YunGet encapsulates external drives with list and account information, and the transfer management processes events and proprietary connection statistics.",
+    "Available": "Accounts, packages and source selection are available; the cloud providers concerned must be set up individually.",
+    "Next": "Show timestamped timestamps on each account, reload folders page by page, keep the selection across pages and separate files of the same name based on the account and object identifier.",
+    "Check": "A page with a repeated continuation key will end scrolling, and an exhausted account won't block a file from a second account.",
+    "Modules": [
+      "Engine.Accounts.cs",
+      "Engine.PluginFileReviews.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "TurboDownloadManager.kt · connectionSummary",
+        "Url": "https://github.com/jiayuxuan123/YunGet/blob/a1748d452efb218092c9207f15f372a606cb0407/app/src/main/kotlin/com/yunget/app/data/download/TurboDownloadManager.kt#L76"
+      },
+      {
+        "Label": "NativeExternalDriveApis.kt · fetchUserAndQuota",
+        "Url": "https://github.com/jiayuxuan123/YunGet/blob/a1748d452efb218092c9207f15f372a606cb0407/core/src/main/kotlin/com/yunget/app/data/network/NativeExternalDriveApis.kt#L326"
+      },
+      {
+        "Label": "Doku · README.md · jiayuxuan123/YunGet",
+        "Url": "https://github.com/jiayuxuan123/YunGet/blob/a1748d452efb218092c9207f15f372a606cb0407/README.md#L59"
+      }
+    ],
+    "Connection": "The source list refers to an extension index, and a catalogue entry does not occupy an installed extension or a registered provider.",
+    "Functions": [
+      "Multiple provider profiles and separate quotas",
+      "Select subfolders as a package",
+      "Retrieval per file",
+      "Report the expiry of clearances and rate limitation separately."
+    ],
+    "Extensions": [
+      {
+        "Name": "Plugin-Index",
+        "Module": "Engine.PluginPackages.cs",
+        "Status": "Classification",
+        "Detail": "Directory of available plugins. It does not occupy a local installation or activation of a single module."
+      }
+    ]
+  },
+  {
+    "Id": 18,
+    "Name": "Ketch",
+    "Group": "Multiple sources and Metalink",
+    "Title": "Unit priority and parallel final phase",
+    "Scope": "Project code · selected modules",
+    "Observation": "Ketch contains separate controls for torrent v1 and v2. The piece planner treats the last pending blocks as its own phase.",
+    "Available": "V1, V2, Hybrid, piece testing and multiple routes are supported. Local TXT tracker lists can be filtered and selected as untested candidates.",
+    "Next": "The last open blocks, their requests and deadlines per peer, limit duplicate requests in the final stage and withdraw them after the first valid hit.",
+    "Check": "Two simulated peers deliver the same last block, one valid answer counts, the job ends once, and a late response does not change the statistics.",
+    "Modules": [
+      "Torrent.Parallel.cs",
+      "Engine.TorrentRoutes.cs",
+      "Engine.LocalSourceReview.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "TorrentPieceScheduler.kt · endgame",
+        "Url": "https://github.com/linroid/Ketch/blob/ca3b6601a137dc35b4e1b2a8c52354042273dc75/library/torrent/src/commonMain/kotlin/com/linroid/ketch/torrent/v1/TorrentPieceScheduler.kt#L30"
+      },
+      {
+        "Label": "TorrentV2SessionLoop.kt · TorrentV2Swarm",
+        "Url": "https://github.com/linroid/Ketch/blob/ca3b6601a137dc35b4e1b2a8c52354042273dc75/library/torrent/src/commonMain/kotlin/com/linroid/ketch/torrent/v2/TorrentV2SessionLoop.kt#L64"
+      },
+      {
+        "Label": "Doku · README.md · linroid/Ketch",
+        "Url": "https://github.com/linroid/Ketch/blob/ca3b6601a137dc35b4e1b2a8c52354042273dc75/README.md#L120"
+      },
+      {
+        "Label": "Code · connection.js · linroid/Ketch",
+        "Url": "https://github.com/linroid/Ketch/blob/ca3b6601a137dc35b4e1b2a8c52354042273dc75/app/browser-extension/src/lib/connection.js#L37"
+      }
+    ],
+    "Connection": "Local browser host, proxy, transport and tracker lists are separate layers, and two files with the same trackers can be merged into a single list.",
+    "Functions": [
+      "Check local tracker list",
+      "Bandwidth per host and order",
+      "Delay for repetitions",
+      "Prioritize the last missing parts and stop redundant transmission."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 19,
+    "Name": "GDownload",
+    "Group": "eMule and Gnutella",
+    "Title": "Browser order model and cloud selection",
+    "Scope": "Project code · selected modules",
+    "Observation": "GDownload updates progress and errors as separate fields in the task model, and the Baidu adapter separates link recognition and directory listing.",
+    "Available": "Browser jobs, link collectors and eD2k and Gnutella searches are available. Local TXT tracker lists can be filtered and selected as unchecked candidates. Local comparison of server.met and nodes.dat shows discarded and duplicate records before selection.",
+    "Next": "Add the common hit list to the provider, path, available action and reason for error. Build a preview with manual login and page-by-page selection for Baidu. Add real cloud files to the package only after successful checking.",
+    "Check": "A simulated release contains two subfolders with identical names, the selected path is retained and only this provider shows a query when the login expires.",
+    "Modules": [
+      "Engine.BrowserCapture.cs",
+      "Engine.LinkFilters.cs",
+      "Engine.LocalSourceReview.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "download_task_model.cxx · kTaskErrorCode",
+        "Url": "https://github.com/cool2528/GDownload/blob/90602f96d6f213b3c7806c3373dc7ec2682661bd/src/App/ui/Browser/download_task_model.cxx#L60"
+      },
+      {
+        "Label": "baidu_api.js · listShareAll",
+        "Url": "https://github.com/cool2528/GDownload/blob/90602f96d6f213b3c7806c3373dc7ec2682661bd/plugins/baidu-netdisk/lib/baidu_api.js#L283"
+      },
+      {
+        "Label": "Doku · readme.md · cool2528/GDownload",
+        "Url": "https://github.com/cool2528/GDownload/blob/90602f96d6f213b3c7806c3373dc7ec2682661bd/readme.md#L47"
+      },
+      {
+        "Label": "Code · ed2k_link.h · cool2528/GDownload",
+        "Url": "https://github.com/cool2528/GDownload/blob/90602f96d6f213b3c7806c3373dc7ec2682661bd/src/App/ui/Browser/ed2k_link.h#L12"
+      }
+    ],
+    "Connection": "Configuration and backend distinguish web segments, torrent peers and eD2k. The network drive extensions contain their own URL patterns, rights and settings.",
+    "Functions": [
+      "Treat multiple cloud resolvers separately",
+      "Browser transfers as packages",
+      "Tracker, Server and Kad Preview",
+      "Report expired meetings per provider."
+    ],
+    "Extensions": [
+      {
+        "Name": "aliyundrive-netdisk",
+        "Module": "Engine.Accounts.cs",
+        "Status": "Open",
+        "Detail": "Listing Aliyun Drive Shares and selecting shared individual files is missing."
+      },
+      {
+        "Name": "baidu-netdisk",
+        "Module": "Engine.Accounts.cs",
+        "Status": "Open",
+        "Detail": "Baidu Netdisk shares including access check and folder navigation are missing."
+      },
+      {
+        "Name": "lanzou-netdisk",
+        "Module": "Engine.BuiltinResolvers.cs",
+        "Status": "Open",
+        "Detail": "Lanzou short links and sharing pages need their own file preview."
+      },
+      {
+        "Name": "pan123-netdisk",
+        "Module": "Engine.Accounts.cs",
+        "Status": "Open",
+        "Detail": "123Pan file trees and temporary download links are still open."
+      },
+      {
+        "Name": "quark-netdisk",
+        "Module": "Engine.Accounts.cs",
+        "Status": "Open",
+        "Detail": "Quark folders and files require the same vendor adapter as the FluxDown module."
+      }
+    ]
+  },
+  {
+    "Id": 20,
+    "Name": "rayburst-connect",
+    "Group": "Video and browser",
+    "Title": "Browser transfer with confirmation",
+    "Scope": "Project code · selected modules",
+    "Observation": "Rayburst Connect distinguishes media recognition, transfer and the termination of the browser job.",
+    "Available": "The own extension has page break, manual selection, browser jobs and status filters.",
+    "Next": "For recognized media, compose image, voice, sound and subtitles before handover. Show a one-time handover ID and a confirmed desktop ID. Only after a clear acceptance and with selected automatics replace the browser job. Minimize permissions for each function.",
+    "Check": "Duplicate delivery creates an order. If time is over, the browser remains responsible. A paused domain does not automatically pass media.",
+    "Modules": [
+      "Engine.BrowserCapture.cs",
+      "Engine.PageLinks.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "sniffer.ts · nativeFetch",
+        "Url": "https://github.com/AnInsomniacy/rayburst-connect/blob/0455ac3de71b8443d10f84d18a8fc578125ccf26/entrypoints/sniffer.ts#L6"
+      },
+      {
+        "Label": "orchestrator.ts · cancelBrowserDownload",
+        "Url": "https://github.com/AnInsomniacy/rayburst-connect/blob/0455ac3de71b8443d10f84d18a8fc578125ccf26/lib/download/orchestrator.ts#L278"
+      },
+      {
+        "Label": "capture.ts · CaptureChunkSchema",
+        "Url": "https://github.com/AnInsomniacy/rayburst-connect/blob/0455ac3de71b8443d10f84d18a8fc578125ccf26/lib/media/capture.ts#L3"
+      },
+      {
+        "Label": "Doku · README.md · AnInsomniacy/rayburst-connect",
+        "Url": "https://github.com/AnInsomniacy/rayburst-connect/blob/0455ac3de71b8443d10f84d18a8fc578125ccf26/README.md#L205"
+      },
+      {
+        "Label": "Code · wxt.config.ts · AnInsomniacy/rayburst-connect",
+        "Url": "https://github.com/AnInsomniacy/rayburst-connect/blob/0455ac3de71b8443d10f84d18a8fc578125ccf26/wxt.config.ts#L5"
+      }
+    ],
+    "Connection": "A browser extension can record orders and transfer them to the local host. Installation, accessibility and confirmed transfer are different states.",
+    "Functions": [
+      "Website exception, one-time break and handover document",
+      "If the transfer is rejected, the browser action will be retained",
+      "Show version conflicts."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 21,
+    "Name": "BATorrent",
+    "Group": "Torrents, magnets and seeding",
+    "Title": "Media assignment and visible VPN status",
+    "Scope": "Project code · selected modules",
+    "Observation": "In BATorrent 4.9.0, activeProfileLabel displays the selected VPN profile. In the development branch, there is also the reference profileLabel. The code for movie data and poster is separate.",
+    "Available": "Torrent files, media filters, library, routes and status displays are available.",
+    "Next": "Provide local map view with title, year, season and episode. Reload posters and foreign metadata only on request. Show the selected route and the confirmed route separately for each order. Respond to a missing proof with a waiting state.",
+    "Check": "Without consent, there are no external metadata requests; if the title is the same and the year is different, there is no automatic merging; a saved profile does not prove a connection.",
+    "Modules": [
+      "Engine.MediaLookup.cs",
+      "Engine.RouteUsage.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "metadataresolver.cpp · queryTmdbMovie",
+        "Url": "https://github.com/BATorrent-app/BATorrent/blob/4ae7943a288cdb16836461394767caeb6d1d4769/src/services/metadata/metadataresolver.cpp#L336"
+      },
+      {
+        "Label": "SettingsVpnCard.qml · profileLabel",
+        "Url": "https://github.com/BATorrent-app/BATorrent/blob/4ae7943a288cdb16836461394767caeb6d1d4769/src/qml/views/SettingsVpnCard.qml#L66"
+      },
+      {
+        "Label": "v4.9.0 · activeProfileLabel",
+        "Url": "https://github.com/BATorrent-app/BATorrent/blob/001844f4fd432fefdd11a2bf52e59c86031a1c49/src/qml/views/SettingsVpnCard.qml#L28"
+      },
+      {
+        "Label": "Doku · README.md · BATorrent-app/BATorrent",
+        "Url": "https://github.com/BATorrent-app/BATorrent/blob/4ae7943a288cdb16836461394767caeb6d1d4769/README.md#L85"
+      },
+      {
+        "Label": "Code · webserver.h · BATorrent-app/BATorrent",
+        "Url": "https://github.com/BATorrent-app/BATorrent/blob/4ae7943a288cdb16836461394767caeb6d1d4769/src/webui/webserver.h#L96"
+      }
+    ],
+    "Connection": "A web controller and the actual torrent connections are separate, and a local discovery catalogue contains media information and does not occupy a functioning swarm connection.",
+    "Functions": [
+      "Connecting Media and Downloads",
+      "Show source and metadata origin",
+      "Actual route and protection status per order",
+      "Selection before seeding."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 22,
+    "Name": "gezi-quark-downloader-main",
+    "Group": "Cloud shares",
+    "Title": "Integrity and history of cloud files",
+    "Scope": "Project code · selected modules",
+    "Observation": "This GeZi branch has its own history and integrity check for suspicious parts, file signatures and ZIP checksums.",
+    "Available": "Library, archival treatment, SHA-256 exam and course exist.",
+    "Next": "Connect provider history and local download history via a stable file ID. Check first for conspicuous zero ranges. Report ZIP directory and CRC separately. Retrieve only incorrect pieces.",
+    "Check": "A valid file with large zero ranges is retained, a corrupt ZIP file is marked, and a double imported share does not generate a second history record.",
+    "Modules": [
+      "ArchiveExtraction.cs",
+      "Engine.Library.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "QuarkClient.cs · RequestCoreAsync",
+        "Url": "https://github.com/zeroyong/gezi-quark-downloader-main/blob/da4b01edc6a81e622d5374886974dd0815f3803a/src/GeZi.Core/Api/QuarkClient.cs#L96"
+      },
+      {
+        "Label": "HistoryStore.cs · PersistDedupedShares",
+        "Url": "https://github.com/zeroyong/gezi-quark-downloader-main/blob/da4b01edc6a81e622d5374886974dd0815f3803a/src/GeZi/HistoryStore.cs#L367"
+      },
+      {
+        "Label": "IntegrityChecker.cs · VerifyZipCrc",
+        "Url": "https://github.com/zeroyong/gezi-quark-downloader-main/blob/da4b01edc6a81e622d5374886974dd0815f3803a/src/GeZi.Core/Download/IntegrityChecker.cs#L266"
+      },
+      {
+        "Label": "Doku · README.md · zeroyong/gezi-quark-downloader-main",
+        "Url": "https://github.com/zeroyong/gezi-quark-downloader-main/blob/da4b01edc6a81e622d5374886974dd0815f3803a/README.md#L254"
+      },
+      {
+        "Label": "Code · LocalStreamServer.cs · zeroyong/gezi-quark-downloader-main",
+        "Url": "https://github.com/zeroyong/gezi-quark-downloader-main/blob/da4b01edc6a81e622d5374886974dd0815f3803a/src/GeZi/LocalStreamServer.cs#L509"
+      }
+    ],
+    "Connection": "Sharing, file resolution and local streaming interface are separate steps. A local preview must not force an unconfirmed server start.",
+    "Functions": [
+      "Renewing short-lived direct links",
+      "Preview only on request",
+      "Check size and hash when continuing",
+      "Get progress per file and per package.",
+      "The GeZi.Core module of this output contains entries for Quark, UC, GitHub, segmented transfer and upload."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 23,
+    "Name": "FlameGet",
+    "Group": "Streaming and audio",
+    "Title": "Torrent selection and media profiles",
+    "Scope": "Project code · selected modules",
+    "Observation": "FlameGet combines torrent metadata, external media tools and a separate storage of the display settings.",
+    "Available": "Metadata Preview, Torrent File Selection, HLS and DASH as well as the optional video module are available.",
+    "Next": "In the same dialogue between file selection, video with sound and audio export, display a missing local dependency with their use, save destination folder and format as profile, keep login data separate.",
+    "Check": "Without FFmpeg, a direct file download is possible. An audio export waits for a specific message. Cancellation of the metadata preview does not generate any release.",
+    "Modules": [
+      "Engine.YouTube.cs",
+      "Engine.TaskStatistics.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "downloader.py · manage_torrent_metadata",
+        "Url": "https://github.com/C-Yassin/FlameGet/blob/40673fbd627d08b40aafe4a92a35c78e0ae5491c/downloader.py#L644"
+      },
+      {
+        "Label": "SaveManager.py · load_css",
+        "Url": "https://github.com/C-Yassin/FlameGet/blob/40673fbd627d08b40aafe4a92a35c78e0ae5491c/SaveManager.py#L31"
+      },
+      {
+        "Label": "Doku · README.md · C-Yassin/FlameGet",
+        "Url": "https://github.com/C-Yassin/FlameGet/blob/40673fbd627d08b40aafe4a92a35c78e0ae5491c/README.md#L30"
+      },
+      {
+        "Label": "Code · settings.json · C-Yassin/FlameGet",
+        "Url": "https://github.com/C-Yassin/FlameGet/blob/40673fbd627d08b40aafe4a92a35c78e0ae5491c/configs/settings.json#L6"
+      }
+    ],
+    "Connection": "Video helpers and download cores are configured separately, and saved settings and package specifications must be evaluated separately.",
+    "Functions": [
+      "Media profile per task",
+      "Torrent content selection",
+      "Subtitles and audio quality",
+      "Log speed, errors and remaining parts."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 24,
+    "Name": "Apocalipse Download Manager",
+    "Group": "Video and browser",
+    "Title": "Restart and confirmed clearances",
+    "Scope": "Project code · selected modules",
+    "Observation": "Apocalipse keeps proof of continuation of a file and separates appropriate eD2k shares from the state of publication.",
+    "Available": "Order recovery, eD2k list and network locations per file are available. The Kad import also understands kad-contacts.json with UDP ports.",
+    "Next": "The statuses are selected for each network, prepared locally, announced and displayed by the opposite station. Check interrupted orders using the journal. Solve only the corresponding network location if revoked.",
+    "Check": "After a simulated crash, a prepared file remains unpublished. A second call does not generate a double message.",
+    "Modules": [
+      "Engine.Ed2kPublications.cs",
+      "Engine.ContentSlots.cs",
+      "Engine.LocalSourceReview.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "shares.rs · set_published",
+        "Url": "https://github.com/linuxhell/apocalipse-download-manager/blob/270e3391c46ed49fd301bcbcaba0ecbb775c882f/apps/desktop/src-tauri/src/ed2k_ui/shares.rs#L345"
+      },
+      {
+        "Label": "download.rs · persist_single_resume_journal",
+        "Url": "https://github.com/linuxhell/apocalipse-download-manager/blob/270e3391c46ed49fd301bcbcaba0ecbb775c882f/crates/apocalipse-core/src/download.rs#L867"
+      },
+      {
+        "Label": "ed2k.js · renderResults",
+        "Url": "https://github.com/linuxhell/apocalipse-download-manager/blob/270e3391c46ed49fd301bcbcaba0ecbb775c882f/apps/desktop/ui/ed2k.js#L148"
+      },
+      {
+        "Label": "Doku · README.md · linuxhell/apocalipse-download manager",
+        "Url": "https://github.com/linuxhell/apocalipse-download-manager/blob/270e3391c46ed49fd301bcbcaba0ecbb775c882f/README.md#L37"
+      },
+      {
+        "Label": "Code · metalink.rs · linuxhell/apocalipse-download-manager",
+        "Url": "https://github.com/linuxhell/apocalipse-download-manager/blob/270e3391c46ed49fd301bcbcaba0ecbb775c882f/crates/apocalipse-core/src/metalink.rs#L4"
+      }
+    ],
+    "Connection": "Kad stores JSON contacts with separate TCP and UDP fields. The additional DHT text file belongs to a different contact format. Metalink specifies mirrors and test data.",
+    "Functions": [
+      "Select Kad-JSON via the explicit import",
+      "Keep protocols separate",
+      "Mirror change with checksum",
+      "Release only after complete local examination."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 25,
+    "Name": "Napster Music Community",
+    "Group": "Rooms and file networks",
+    "Title": "Hits, rooms and file types",
+    "Scope": "Serververgleich · OpenNap",
+    "Observation": "The historic OpenNap counterpart manages channel members and download requests separately, and the Napster client's music fields are just one possible view.",
+    "Available": "The own OpenNap search, the server, shares and chat are available.",
+    "Next": "In addition to the artist, album and bitrate, also offer language, sequence, resolution, file type and size. Show source and waiting position per hit. Separate rooms with theme, members and private response target from the file transfer.",
+    "Check": "A file without music fields remains under “All Files” and a change of room does not change the file destination.",
+    "Modules": [
+      "OpenNapRoomPresence.cs",
+      "Engine.OpenNap.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "channel.c · find_chanuser",
+        "Url": "https://github.com/sbcas/opennap/blob/eb3e2866adc55a1e8876a92e5055d5fa35a013d4/channel.c#L369"
+      },
+      {
+        "Label": "download.c · transfer_count_wrapper",
+        "Url": "https://github.com/sbcas/opennap/blob/eb3e2866adc55a1e8876a92e5055d5fa35a013d4/download.c#L125"
+      },
+      {
+        "Label": "Doku · README · sbcas/opennap",
+        "Url": "https://github.com/sbcas/opennap/blob/eb3e2866adc55a1e8876a92e5055d5fa35a013d4/README#L115"
+      },
+      {
+        "Label": "Code · network.c · sbcas/opennap",
+        "Url": "https://github.com/sbcas/opennap/blob/eb3e2866adc55a1e8876a92e5055d5fa35a013d4/network.c#L11"
+      }
+    ],
+    "Connection": "The central server provides search and subscriber, the file channel is created separately between clients, and the source comparison refers to OpenNap.",
+    "Functions": [
+      "Title, interpreter, bitrate and other file types",
+      "Channels and private messages",
+      "Source status and queue",
+      "Byte comparison with independent client."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 26,
+    "Name": "OpenNap",
+    "Group": "Rooms and file networks",
+    "Title": "Source search and resumption",
+    "Scope": "Historical OpenNap implementation",
+    "Observation": "OpenNap mediates search queries and uses file information for a separate resumption route, the actual file bytes coming from the counterpart.",
+    "Available": "The own server and local file transfers are available. An independent counterpart remains a separate proof.",
+    "Next": "If interrupted, save the last confirmed area; accept a replacement source only after identity verification; load the room status and the waiting position separately when reconnected.",
+    "Check": "A simulated counterpart offers a different length under the same name. Continuation remains blocked. If the source is correct, the entire file will then be accurate to byte.",
+    "Modules": [
+      "OpenNapServer.cs",
+      "OpenNapFileVerification.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "search.c · search_callback",
+        "Url": "https://github.com/sbcas/opennap/blob/eb3e2866adc55a1e8876a92e5055d5fa35a013d4/search.c#L53"
+      },
+      {
+        "Label": "resume.c · fsize",
+        "Url": "https://github.com/sbcas/opennap/blob/eb3e2866adc55a1e8876a92e5055d5fa35a013d4/resume.c#L19"
+      },
+      {
+        "Label": "Doku · README.md · khaytsus/opennap-ng",
+        "Url": "https://github.com/khaytsus/opennap-ng/blob/2fa223232c7d77f6b953cc88c69d46c74e0479d9/README.md#L1"
+      }
+    ],
+    "Connection": "The server manages logins, share index, search and rooms. A listed hit does not prove a successful transfer.",
+    "Functions": [
+      "Registration and re-registration",
+      "Multiple rooms",
+      "Search filters for all media",
+      "Error and waiting times per counterpart."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 27,
+    "Name": "WinMX",
+    "Group": "Rooms and file networks",
+    "Title": "WPN seekers and reserved seats",
+    "Scope": "Independent WPN client",
+    "Observation": "The free WPN implementation knows search limits, waiting times and reserved upload spaces. OpenNap and WPN use separate processes.",
+    "Available": "WPN search, .wsx import, chat and the general queue are available, a selected peer cache provides possible primary nodes after manual retrieval, and only one node is selected, and joint publication via WPN remains open.",
+    "Next": "Search rider with network, server group and remaining waiting time provided. hash groups with sources per variant unfolded. Reservation, ongoing transmission and expiration separately in the upload list. Do not output a hit from WPN as OpenNap source.",
+    "Check": "A limited search waits until the specified time, an unaccepted reservation is released, and two allegedly identical hits with different bytes remain hints.",
+    "Modules": [
+      "Engine.WinMxWpn.cs",
+      "Engine.WinMxWsx.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "search.rs · SearchLimiter",
+        "Url": "https://github.com/M0Rf30/wpnp/blob/2f616857939943d2b3b736c90198ba62943ab3d3/crates/wpnp-net/src/secondary/search.rs#L87"
+      },
+      {
+        "Label": "manager.rs · resume_download",
+        "Url": "https://github.com/M0Rf30/wpnp/blob/2f616857939943d2b3b736c90198ba62943ab3d3/crates/wpnp-transfer/src/manager.rs#L524"
+      },
+      {
+        "Label": "sched.rs · RESTART_GRACE",
+        "Url": "https://github.com/M0Rf30/wpnp/blob/2f616857939943d2b3b736c90198ba62943ab3d3/crates/wpnp-transfer/src/upload/sched.rs#L26"
+      },
+      {
+        "Label": "Doku · README.md · M0Rf30/wpnp",
+        "Url": "https://github.com/M0Rf30/wpnp/blob/2f616857939943d2b3b736c90198ba62943ab3d3/README.md#L3"
+      },
+      {
+        "Label": "Code · node.rs · M0Rf30/wpnp",
+        "Url": "https://github.com/M0Rf30/wpnp/blob/2f616857939943d2b3b736c90198ba62943ab3d3/crates/wpnp-primary/src/node.rs#L88"
+      }
+    ],
+    "Connection": "The historical WPN distinguishes primary and secondary nodes. The oledlg specifications contain cache hosts. OpenNap server groups are maintained separately.",
+    "Functions": [
+      "WSX Preview, Server Groups and Filterable Channels",
+      "Searchers and Hash Groups",
+      "Check transfer, publication and chat individually."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 28,
+    "Name": "Ares Galaxy",
+    "Group": "Rooms and file networks",
+    "Title": "File, room links and virtual folders",
+    "Scope": "Pascal-Quellspiegel",
+    "Observation": "Pascal sources treat hashlinks, manual folder selection and the status of started downloads separately.",
+    "Available": "File and room links, supernode, download and chat have their own modules. Selected Ares DHT contacts can be asked individually for additional nodes or sources of the SHA-1 of a file link. Cross-network sharing with Ares is open.",
+    "Next": "Before opening, view the link type and destination you want to see. Group the library by type, series, author or artist without moving the files. Share upload only for deliberately selected individual files with confirmed content identifier.",
+    "Check": "A room link does not open a file, a category selection does not change a path, and removing it from sharing leaves the local file intact.",
+    "Modules": [
+      "AresLink.cs",
+      "Engine.Ares.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "helper_hashlinks.pas · export_hashlink",
+        "Url": "https://github.com/CWBudde/AresGalaxy/blob/b6136fd50c80f73be3115b315bb15bbbf9d1b528/helper_hashlinks.pas#L33"
+      },
+      {
+        "Label": "helper_manual_share.pas · cambiato_manual_folder_share",
+        "Url": "https://github.com/CWBudde/AresGalaxy/blob/b6136fd50c80f73be3115b315bb15bbbf9d1b528/helper_manual_share.pas#L293"
+      },
+      {
+        "Label": "helper_download_disk.pas · resuming",
+        "Url": "https://github.com/CWBudde/AresGalaxy/blob/b6136fd50c80f73be3115b315bb15bbbf9d1b528/helper_download_disk.pas#L22"
+      },
+      {
+        "Label": "Doku · README · CWBudde/AresGalaxy",
+        "Url": "https://github.com/CWBudde/AresGalaxy/blob/b6136fd50c80f73be3115b315bb15bbbf9d1b528/README#L1"
+      },
+      {
+        "Label": "Code · mysupernodes.pas · CWBudde/AresGalaxy",
+        "Url": "https://github.com/CWBudde/AresGalaxy/blob/b6136fd50c80f73be3115b315bb15bbbf9d1b528/mysupernodes.pas#L194"
+      }
+    ],
+    "Connection": "Ares separates supernodes, DHT contacts and mainline contacts. File and chat links each require different processing.",
+    "Functions": [
+      "Virtual folders, preview, source number",
+      "test arlnk type",
+      "Independent multi-source transmission",
+      "Release state per file."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 29,
+    "Name": "KaZaA P2P",
+    "Group": "Rooms and file networks",
+    "Title": "New KaZaA client with its own network",
+    "Scope": "Local package code · no confirmed original repository",
+    "Observation": "The package p2p-file-network 0.5.0 includes SharedFoldersService, JournalPersistService and TorrentExportService, which uses HyperDHT, Hyperswarm and Protomux, and a FastTrack adapter does not cover this network.",
+    "Available": "Torrent generation, library and content identifiers are usable. A compatible connection to the specific modern KaZaA client is not occupied.",
+    "Next": "First, check local export formats and torrent metadata. Develop your own network adapter with a documented counterpart only. Show signature, file hash and release state separately.",
+    "Check": "An exported torrent will only fit the existing file after piece checking, and a HyperDHT note will not generate a confirmed FastTrack space or publication.",
+    "Modules": [
+      "Engine.CreateTorrent.cs",
+      "Engine.ContentIdentity.cs"
+    ],
+    "Sources": [],
+    "Connection": "The local Electron package contains libraries for Hyperswarm and HyperDHT, which does not allow access to the historic FastTrack.",
+    "Functions": [
+      "Modern releases handled via a separate identity",
+      "Differentiate accession and local availability",
+      "Checking the equality of entire folders",
+      "No taking over of a foreign key."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 30,
+    "Name": "Kazaa Media Desktop",
+    "Group": "Rooms and file networks",
+    "Title": "FastTrack as its own protocol",
+    "Scope": "Protocol comparison · giFT-FastTrack",
+    "Observation": "The free giFT implementation separates search, source-specific download and login of shares, compared to the historical client.",
+    "Available": "FastTrack has its own adapter and dialog. The common network dialog lacks the native upload.",
+    "Next": "Show supernode, search identifier, waiting status and negotiated source in detail. Use the historical file identifier only as a search indication. Allow registration and revocation only after own byte checking and explicit selection.",
+    "Check": "A homonymous find with a different checksum remains separated. A lost counterpart is on “Wait”. Only a confirmed message changes the publication status.",
+    "Modules": [
+      "FastTrackSupernode.cs",
+      "FastTrackDownload.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "fst_search.c · fst_giftcb_search",
+        "Url": "https://github.com/BackupTheBerlios/gift-fasttrack/blob/a647525f2221e009dbf4018c157af4582e01eda9/giFT-FastTrack/src/fst_search.c#L32"
+      },
+      {
+        "Label": "fst_download.c · download_client_callback",
+        "Url": "https://github.com/BackupTheBerlios/gift-fasttrack/blob/a647525f2221e009dbf4018c157af4582e01eda9/giFT-FastTrack/src/fst_download.c#L23"
+      },
+      {
+        "Label": "fst_share.c · share_register_file",
+        "Url": "https://github.com/BackupTheBerlios/gift-fasttrack/blob/a647525f2221e009dbf4018c157af4582e01eda9/giFT-FastTrack/src/fst_share.c#L34"
+      }
+    ],
+    "Connection": "The historical KaZaA uses FastTrack supernodes for brokerage, and the project references show an independent protocol comparison.",
+    "Functions": [
+      "Search by language, format and quality",
+      "Node origin, connection status and transfer progress",
+      "Release and upload as independent acceptance."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 31,
+    "Name": "K-Lite",
+    "Group": "Rooms and file networks",
+    "Title": "K-Sig, DAT and list import",
+    "Scope": "Local tools · no confirmed original source code",
+    "Observation": "K-Sig, KDat, AVIPreview and the list maintenance are separate tools in the package under investigation.",
+    "Available": "For K-Sig exports and DAT, a preview with checksums already exists.",
+    "Next": "Explain the scope of the check and the still unchecked data sections directly next to the import button. Show origin, changes and invalid lines before transferring lists. Do not start old utilities.",
+    "Check": "A shortened DAT file appears to be incomplete. The import does not change the original. A duplicate signature does not generate a second active transfer.",
+    "Modules": [
+      "Engine.FastTrackImport.cs",
+      "FastTrackDat.cs"
+    ],
+    "Sources": [],
+    "Connection": "K-Lite contains registry templates and update addresses in addition to the client and utilities, but a shipped REG file does not prove an active registry setting.",
+    "Functions": [
+      "K-Sig and DAT Pre-check",
+      "Compare node lists",
+      "Source groups, order management and import preview",
+      "Unexplained binary fields are not used automatically."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 32,
+    "Name": "eMule",
+    "Group": "eMule and Gnutella",
+    "Title": "Upload queue and full sources",
+    "Scope": "Community-Quellstand",
+    "Observation": "eMule decides on new places in its own upload queue. The download page manages the search for additional sources separately.",
+    "Available": "eD2k and Kad search, parts checking, share list, upload queue and Kad publication are present in the source code. Local comparison of server.met and nodes.dat shows discarded and duplicate records before selection. The Kad import also understands kad-contacts.json with UDP ports.",
+    "Next": "Full sources, availability per part and active counterparts in one view. Show upload rank, waiting time and sent tested bytes per file. Revoke the release when file changes and recheck before resumption.",
+    "Check": "A file with a missing part check never appears as a complete source, and a simulated second client gets only parts checked, and changes stop sharing.",
+    "Modules": [
+      "Ed2kUploadQueue.cs",
+      "Engine.Ed2kKadSharing.cs",
+      "Engine.LocalSourceReview.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "UploadQueue.cpp · AcceptNewClient",
+        "Url": "https://github.com/irwir/eMule/blob/88a8c8f2d782849642880ea616cdca60b01bd8c7/UploadQueue.cpp#L424"
+      },
+      {
+        "Label": "DownloadQueue.cpp · dataGlobGetSources",
+        "Url": "https://github.com/irwir/eMule/blob/88a8c8f2d782849642880ea616cdca60b01bd8c7/DownloadQueue.cpp#L848"
+      },
+      {
+        "Label": "SharedFileList.cpp · SetNextPublishTime",
+        "Url": "https://github.com/irwir/eMule/blob/88a8c8f2d782849642880ea616cdca60b01bd8c7/SharedFileList.cpp#L72"
+      },
+      {
+        "Label": "Code · ServerList.cpp · irwir/eMule",
+        "Url": "https://github.com/irwir/eMule/blob/88a8c8f2d782849642880ea616cdca60b01bd8c7/ServerList.cpp#L46"
+      }
+    ],
+    "Connection": "server.met contains servers. nodes.dat provides Kad contacts. The Kad search via UDP and the actual file retrieval via TCP have different states.",
+    "Functions": [
+      "Check the two lists separately",
+      "Full sources and confirmed parts",
+      "File hash and part hashes",
+      "Release, queue and reachable upload."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 33,
+    "Name": "eDonkey",
+    "Group": "eMule and Gnutella",
+    "Title": "Servers and eD2k collections",
+    "Scope": "Protocol comparison · aMule",
+    "Observation": "The open comparison client aMule uses its own server objects and separates eD2k links from the resulting download orders.",
+    "Available": "Links, collections, server and Kad search are available.",
+    "Next": "Mark the type of each entry before importing, group file entries by hash and size, transfer server data separately and after confirmation, and a new address does not replace a verified data record.",
+    "Check": "A collection contains two file links and a server entry, and a duplicate file hash appears once with two hints, and the server is not activated by the file import.",
+    "Modules": [
+      "Ed2kCollection.cs",
+      "Ed2kDiscovery.Search.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "DownloadQueue.cpp · CED2KFileLink",
+        "Url": "https://github.com/amule-project/amule/blob/6a1105634d81242a581a0f36a7e00379b12a83f3/src/DownloadQueue.cpp#L43"
+      },
+      {
+        "Label": "Server.cpp · CServer",
+        "Url": "https://github.com/amule-project/amule/blob/6a1105634d81242a581a0f36a7e00379b12a83f3/src/Server.cpp#L34"
+      },
+      {
+        "Label": "Doku · README.md · amule-project/amule",
+        "Url": "https://github.com/amule-project/amule/blob/6a1105634d81242a581a0f36a7e00379b12a83f3/README.md#L22"
+      },
+      {
+        "Label": "Code · ServerList.cpp · amule-project/amule",
+        "Url": "https://github.com/amule-project/amule/blob/6a1105634d81242a581a0f36a7e00379b12a83f3/src/ServerList.cpp#L31"
+      }
+    ],
+    "Connection": "eD2k links describe file names, size and hash. Servers mediate sources and peers provide the requested parts.",
+    "Functions": [
+      "Breakdown of collections per entry",
+      "Compare alternative sources and metadata",
+      "Duplicates by content",
+      "Show Kad as a separate search path."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 34,
+    "Name": "LimeWire 4.16.7",
+    "Group": "eMule and Gnutella",
+    "Title": "Classic Search and Push Back Connections",
+    "Scope": "Related Java output · Other version branch",
+    "Observation": "LimeWire separates the processing of search queries and return connections, with Java classes showing independent download and upload roles.",
+    "Available": "Push, push proxy, THEX, out-of-band hits, mojito and releases have their own modules.",
+    "Next": "Link Categories and filters, centrally arrange hits and below them active transfers. Direct path, push, push proxy and waiting time point separately at the hit. Assign search responses to the original request via side channels and sort out duplicate answers.",
+    "Check": "A synthetic hit reaches the search in two ways, a single file with two delivery paths appears, and a third-party request ID does not change the active search.",
+    "Modules": [
+      "Engine.GnutellaPush.cs",
+      "Engine.GnutellaOob.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "PushManager.java · acceptPushUpload",
+        "Url": "https://github.com/metapirate/LimeWire-Pirate-Edition/blob/a12327753c0a72b815b5e828dd1be9f39b2b7fc9/components/gnutella-core/src/main/java/com/limegroup/gnutella/PushManager.java#L86"
+      },
+      {
+        "Label": "StandardMessageRouter.java · respondToQueryRequest",
+        "Url": "https://github.com/metapirate/LimeWire-Pirate-Edition/blob/a12327753c0a72b815b5e828dd1be9f39b2b7fc9/components/gnutella-core/src/main/java/com/limegroup/gnutella/StandardMessageRouter.java#L318"
+      },
+      {
+        "Label": "Code · MojitoDHT.java · metapirate/LimeWire-Pirate-Edition",
+        "Url": "https://github.com/metapirate/LimeWire-Pirate-Edition/blob/a12327753c0a72b815b5e828dd1be9f39b2b7fc9/components/mojito/src/main/java/org/limewire/mojito/MojitoDHT.java#L2"
+      }
+    ],
+    "Connection": "Gnutella leafs talk to Ultrapeers. Hits may require back connections. Mojito, THEX data and OOB responses are separate protocol functions.",
+    "Functions": [
+      "Category left, hits and transfers together",
+      "Showing Push Status",
+      "Check the hash tree of the file",
+      "Control library releases."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 35,
+    "Name": "LimeWire Cloud",
+    "Group": "Cloud shares",
+    "Title": "Cloud Link and Expiration Date",
+    "Scope": "Public service manifesto",
+    "Observation": "The LimeWire public manifesto describes a hosted service with actions for files and sharing links, which does not show the implementation of the memory.",
+    "Available": "There is a separate dialogue for modern cloud release. Gnutella remains a separate network.",
+    "Next": "Show validity, visibility, owner and revocation per share link. Keep local content identifier and remote object ID separately. Mark expired links and have the re-upload confirmed in advance.",
+    "Check": "An expired link does not remove a local entry. A cloud revocation does not change Gnutella sharing. Private link parameters are hidden in CLI and History.",
+    "Modules": [
+      "Engine.LimeWire.cs",
+      "Engine.LimeWireUploadHistory.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "README.md · expire",
+        "Url": "https://github.com/LimeWireOfficial/limewire-mcp/blob/aaefbf228c9c6ab5f46b362398e2e82d02a39922/README.md#L7"
+      },
+      {
+        "Label": "mcp.json · streamable-http",
+        "Url": "https://github.com/LimeWireOfficial/limewire-mcp/blob/aaefbf228c9c6ab5f46b362398e2e82d02a39922/mcp.json#L5"
+      }
+    ],
+    "Connection": "A modern cloud link is provided through the hosting service, and proof of a file link does not tell you about the state of the classic Gnutella network.",
+    "Functions": [
+      "Upload document, expiration date, re-resolution and release history",
+      "Showing Expired Links Separately",
+      "Receive local identity."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 36,
+    "Name": "Vuze",
+    "Group": "BiglyBT, Vuze and I2P",
+    "Title": "Profile import and piece diagnostics",
+    "Scope": "Historic Azureus mirror · 4.5.0.4 and 4.5.0.6",
+    "Observation": "The Azureus code separates the DHT router and the checking of requested pieces, and the mirror under investigation contains historical stands, while the installed JAR also contains these classes.",
+    "Available": "Profile import, tracker, peer and torrent diagnosis as well as separate I2P area exist.",
+    "Next": "Before a profile is taken over, see source and destination, missing plugins and non-transferable settings. Requested, arrived, checked and discarded in the piece card. Show contacts per type of DHT.",
+    "Check": "Two identical parts numbers of different torrents remain separate. A DHT contact does not count as a supplier. A profile import does not start a third-party service.",
+    "Modules": [
+      "Engine.BiglyBtProfile.cs",
+      "Engine.TorrentDiagnostics.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "DHTRouterImpl.java · contactAlive",
+        "Url": "https://github.com/svn2github/vuze/blob/54aa4a3f85a0e08fc84911634ff70b2f658857cf/tags/RELEASE_4506/azureus2/src/com/aelitis/azureus/core/dht/router/impl/DHTRouterImpl.java#L319"
+      },
+      {
+        "Label": "PEPeerControlImpl.java · enqueueCheckRequest",
+        "Url": "https://github.com/svn2github/vuze/blob/54aa4a3f85a0e08fc84911634ff70b2f658857cf/tags/RELEASE_4504/azureus2/src/org/gudy/azureus2/core3/peer/impl/control/PEPeerControlImpl.java#L1048"
+      },
+      {
+        "Label": "Code · DHT.java · svn2github/vuze",
+        "Url": "https://github.com/svn2github/vuze/blob/54aa4a3f85a0e08fc84911634ff70b2f658857cf/tags/RELEASE_4400/azureus2/src/com/aelitis/azureus/core/dht/DHT.java#L23"
+      }
+    ],
+    "Connection": "Azureus DHT, Mainline DHT, Tracker and Webseeds can deliver contacts independently of each other.",
+    "Functions": [
+      "Compare Profile and Extensions",
+      "Partial map, tracker status and incoming peers",
+      "Source contribution per block checked",
+      "separate state per network."
+    ],
+    "Extensions": [
+      {
+        "Name": "aefeatman_v",
+        "Module": "–",
+        "Status": "Classification",
+        "Detail": "Functional and license management of the Vuze edition. Do not take over any third-party licenses or unlockings."
+      },
+      {
+        "Name": "azitunes",
+        "Module": "Engine.FileDelivery.cs",
+        "Status": "Open",
+        "Detail": "The sharing of selected files to an iTunes library is missing."
+      },
+      {
+        "Name": "azlocprov",
+        "Module": "RouteRegions.cs",
+        "Status": "Partial",
+        "Detail": "Regions for routes are available, and the local origin determination of individual peers remains separate."
+      },
+      {
+        "Name": "azneti2phelper",
+        "Module": "Engine.I2p.cs",
+        "Status": "Partial",
+        "Detail": "I2P via SAM and its own torrent functions."
+      },
+      {
+        "Name": "aznettor",
+        "Module": "Engine.Tor.cs",
+        "Status": "Partial",
+        "Detail": "There is a separate Tor data path, and the network rules of individual torrent plugins remain separate."
+      },
+      {
+        "Name": "azpromo",
+        "Module": "–",
+        "Status": "Classification",
+        "Detail": "Vuze Edition Advertising Module It does not control download and is not integrated."
+      },
+      {
+        "Name": "azupdater",
+        "Module": "Engine.PluginPackages.cs",
+        "Status": "Classification",
+        "Detail": "External update service. Manage only your own extension packages through the integrated package check."
+      },
+      {
+        "Name": "azupnpav",
+        "Module": "Engine.FileDelivery.cs",
+        "Status": "Open",
+        "Detail": "Distributing media to devices via an UPnP-AV server is missing. Devices in the home network are not searched for."
+      },
+      {
+        "Name": "azutp",
+        "Module": "Torrent.Utp.cs",
+        "Status": "Partial",
+        "Detail": "Outgoing μTP is experimental, and full incoming interoperability is open."
+      },
+      {
+        "Name": "xmwebui",
+        "Module": "Commands.cs",
+        "Status": "Partial",
+        "Detail": "Local task control via API and CLI. The web protocol of the plugin is not completely replicated."
+      }
+    ]
+  },
+  {
+    "Id": 37,
+    "Name": "BiglyBT",
+    "Group": "BiglyBT, Vuze and I2P",
+    "Title": "Swarm proposals, spaces and network boundaries",
+    "Scope": "Project code · selected modules",
+    "Observation": "BiglyBT has recommendations and chat instances in its own modules, and both classes can be found in the local JAR alongside the torrent control.",
+    "Available": "Profile import, I2P torrents, SAM, peer exchange, seeding as well as modules for swarm suggestions and chat are available.",
+    "Next": "Mark recommendations and origin as non-binding suggestions. Separate chat by room and network. Confirm network type and public visibility before publishing. Never automatically add an I2P origin to the public search.",
+    "Check": "An I2P hit with the same name as a public torrent remains isolated. A recommendation does not start a download. The revocation of a room only stops its delivery.",
+    "Modules": [
+      "BiglyBtSwarm.cs",
+      "BiglyBtChat.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "RelatedContentManager.java · DISABLE_PUBLISHING",
+        "Url": "https://github.com/BiglySoftware/BiglyBT/blob/61578480150bb565a13d0d5befd78930e1eb26aa/core/src/com/biglybt/core/content/RelatedContentManager.java#L88"
+      },
+      {
+        "Label": "BuddyPluginBeta.java · chat_instances_map",
+        "Url": "https://github.com/BiglySoftware/BiglyBT/blob/61578480150bb565a13d0d5befd78930e1eb26aa/core/src/com/biglybt/plugin/net/buddy/BuddyPluginBeta.java#L130"
+      },
+      {
+        "Label": "Doku · README.md · BiglySoftware/BiglyBT",
+        "Url": "https://github.com/BiglySoftware/BiglyBT/blob/61578480150bb565a13d0d5befd78930e1eb26aa/README.md#L3"
+      },
+      {
+        "Label": "Code · DHT.java · BiglySoftware/BiglyBT",
+        "Url": "https://github.com/BiglySoftware/BiglyBT/blob/61578480150bb565a13d0d5befd78930e1eb26aa/core/src/com/biglybt/core/dht/DHT.java#L20"
+      }
+    ],
+    "Connection": "BiglyBT uses its own DHT states and can integrate other networks via plugins. I2P, Tor, web control, ratings and message synchronization remain separate.",
+    "Functions": [
+      "Profile import without overwriting",
+      "Assign chat and swarm suggestions separately",
+      "I2P metadata, publication and seeding",
+      "Insulating private swarms."
+    ],
+    "Extensions": [
+      {
+        "Name": "aercm",
+        "Module": "BiglyBtSwarm.cs",
+        "Status": "Partial",
+        "Detail": "Consider and select swarms of proposals from origin, and the comparison of all recommendations remains open."
+      },
+      {
+        "Name": "azitunes",
+        "Module": "Engine.FileDelivery.cs",
+        "Status": "Open",
+        "Detail": "The sharing of selected files to an iTunes library is missing."
+      },
+      {
+        "Name": "azlocprov",
+        "Module": "RouteRegions.cs",
+        "Status": "Partial",
+        "Detail": "Regions for routes are available, and the local origin determination of individual peers remains separate."
+      },
+      {
+        "Name": "azmsgsync",
+        "Module": "BiglyBtChat.cs",
+        "Status": "Partial",
+        "Detail": "Chat messages and network allocation. Delivery with an independent client remains open."
+      },
+      {
+        "Name": "azneti2phelper",
+        "Module": "Engine.I2p.cs",
+        "Status": "Partial",
+        "Detail": "I2P via SAM and its own torrent functions."
+      },
+      {
+        "Name": "aznettor",
+        "Module": "Engine.Tor.cs",
+        "Status": "Partial",
+        "Detail": "There is a separate Tor data path, and the network rules of individual torrent plugins remain separate."
+      },
+      {
+        "Name": "azrating",
+        "Module": "BiglyBtSwarm.cs",
+        "Status": "Open",
+        "Detail": "Decentralized torrent reviews read and submit missing."
+      },
+      {
+        "Name": "azupdater",
+        "Module": "Engine.PluginPackages.cs",
+        "Status": "Classification",
+        "Detail": "External update service. Manage only your own extension packages through the integrated package check."
+      },
+      {
+        "Name": "azupnpav",
+        "Module": "Engine.FileDelivery.cs",
+        "Status": "Open",
+        "Detail": "Distributing media to devices via an UPnP-AV server is missing. Devices in the home network are not searched for."
+      },
+      {
+        "Name": "azutp",
+        "Module": "Torrent.Utp.cs",
+        "Status": "Partial",
+        "Detail": "Outgoing μTP is experimental, and full incoming interoperability is open."
+      },
+      {
+        "Name": "migratetorrentapp",
+        "Module": "Engine.BiglyBtProfile.cs",
+        "Status": "Partial",
+        "Detail": "Preview an Active profile and accept selected torrents."
+      },
+      {
+        "Name": "mlab",
+        "Module": "Engine.TaskStatistics.cs",
+        "Status": "Open",
+        "Detail": "There are local metrics. An M-Lab line test is a separate external service."
+      },
+      {
+        "Name": "mlDHT",
+        "Module": "Torrent.Dht.cs",
+        "Status": "Core feature",
+        "Detail": "Mainline DHT for peer search and torrent contact disclosure."
+      },
+      {
+        "Name": "xmwebui",
+        "Module": "Commands.cs",
+        "Status": "Partial",
+        "Detail": "Local task control via API and CLI. The web protocol of the plugin is not completely replicated."
+      }
+    ]
+  },
+  {
+    "Id": 38,
+    "Name": "qBittorrent",
+    "Group": "Torrents, magnets and seeding",
+    "Title": "Tracker status and queue position",
+    "Scope": "Project code · selected modules",
+    "Observation": "qBittorrent separates global session control from the status messages per torrent. The queue position can be changed regardless of tracker status.",
+    "Available": "The proprietary engine supports Magnet, v1, v2, Hybrid, Seeding and Webseeds.",
+    "Next": "In detail, display the last tracker response, next request, peer and webseed shares, and tested bytes. Move multiple selected torrents as a group. Clearly indicate external and internal queues.",
+    "Check": "A webseed provides incorrect data, the transferred amount increases, the checked amount does not, and a group move gets the internal order.",
+    "Modules": [
+      "Engine.TorrentTrackers.cs",
+      "Engine.TorrentSeeding.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "sessionimpl.cpp · torrentQueuePositionUp",
+        "Url": "https://github.com/qbittorrent/qBittorrent/blob/0d3d2406d2cedda664ecee763cabba4b768ac8ca/src/base/bittorrent/sessionimpl.cpp#L153"
+      },
+      {
+        "Label": "torrentimpl.cpp · updateTrackerEntryStatus",
+        "Url": "https://github.com/qbittorrent/qBittorrent/blob/0d3d2406d2cedda664ecee763cabba4b768ac8ca/src/base/bittorrent/torrentimpl.cpp#L112"
+      },
+      {
+        "Label": "Doku · README.md · qbittorrent/qBittorrent",
+        "Url": "https://github.com/qbittorrent/qBittorrent/blob/0d3d2406d2cedda664ecee763cabba4b768ac8ca/README.md#L1"
+      },
+      {
+        "Label": "Code · connection.cpp · qbittorrent/qBittorrent",
+        "Url": "https://github.com/qbittorrent/qBittorrent/blob/0d3d2406d2cedda664ecee763cabba4b768ac8ca/src/base/http/connection.cpp#L2"
+      }
+    ],
+    "Connection": "Web API, search plugins, RSS, tracker and peer protocol have different permissions, and a search source does not yet transmit torrent data.",
+    "Functions": [
+      "Categories, tags and order",
+      "Check search engine before installation",
+      "Partial map, tracker messages and seeding boundaries",
+      "No automatic execution of Python plugins."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 39,
+    "Name": "Deluge",
+    "Group": "Torrents, magnets and seeding",
+    "Title": "Preloading metadata and limiting seeding",
+    "Scope": "Project code · selected modules",
+    "Observation": "Deluge has its own model for preloaded metadata and handles stopping at a target ratio on the torrent itself.",
+    "Available": "External deluge connection, torrent preview and conscious seeding selection are available.",
+    "Next": "Disconnect the preload with time limit and cancellation from the actual addition, offer ratio, time and data limit per share, view the setting reported by the daemon and the locally desired one next to the other.",
+    "Check": "When the limit is reached, only the corresponding seeding ends and the local file remains in the library.",
+    "Modules": [
+      "Services.TorrentClients.cs",
+      "Engine.TorrentSeeding.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "torrentmanager.py · PrefetchQueueItem",
+        "Url": "https://github.com/deluge-torrent/deluge/blob/42c972c35f0e46a6d1bb30932a9656e6f9e8c6ed/deluge/core/torrentmanager.py#L62"
+      },
+      {
+        "Label": "torrent.py · set_stop_ratio",
+        "Url": "https://github.com/deluge-torrent/deluge/blob/42c972c35f0e46a6d1bb30932a9656e6f9e8c6ed/deluge/core/torrent.py#L471"
+      },
+      {
+        "Label": "Doku · README.md · deluge-torrent/deluge",
+        "Url": "https://github.com/deluge-torrent/deluge/blob/42c972c35f0e46a6d1bb30932a9656e6f9e8c6ed/README.md#L1"
+      },
+      {
+        "Label": "Code · rpcserver.py · deluge-torrent/deluge",
+        "Url": "https://github.com/deluge-torrent/deluge/blob/42c972c35f0e46a6d1bb30932a9656e6f9e8c6ed/deluge/core/rpcserver.py#L9"
+      }
+    ],
+    "Connection": "The daemon has its own RPC interface. Web interface and local interface can serve the same daemon. Egg packages declare additional functions.",
+    "Functions": [
+      "AutoAdd, labels, schedule, block list, unpacking and web control independently map",
+      "Check status and rights before an action",
+      "Remove with preview."
+    ],
+    "Extensions": [
+      {
+        "Name": "AutoAdd",
+        "Module": "Engine.Links.cs",
+        "Status": "Partial",
+        "Detail": "Manually read in files and links. Rule matching for monitored Deluge directories is missing."
+      },
+      {
+        "Name": "AutoRemovePlus",
+        "Module": "Engine.QueueControl.cs",
+        "Status": "Partial",
+        "Detail": "Taking orders out of the queue in a targeted manner. Automatic deletion rules based on ratio and age remain open."
+      },
+      {
+        "Name": "Blocklist",
+        "Module": "Engine.TorrentRoutes.cs",
+        "Status": "Open",
+        "Detail": "A Deluge-compatible peer lock list with preview and update is missing."
+      },
+      {
+        "Name": "browsebutton",
+        "Module": "Engine.Destination.cs",
+        "Status": "Partial",
+        "Detail": "Select local download destinations. The file system view of the remote daemon remains open."
+      },
+      {
+        "Name": "DefaultTrackers",
+        "Module": "Engine.TorrentTrackers.cs",
+        "Status": "Partial",
+        "Detail": "Select and check your own tracker lists."
+      },
+      {
+        "Name": "Execute",
+        "Module": "Commands.cs",
+        "Status": "Classification",
+        "Detail": "Order control via CLI. Any commands from foreign event rules are not executed."
+      },
+      {
+        "Name": "Extractor",
+        "Module": "ArchiveExtraction.cs",
+        "Status": "Core feature",
+        "Detail": "Unpack supported archives after download and check the destination paths."
+      },
+      {
+        "Name": "FileBotTool",
+        "Module": "SearchMedia.cs",
+        "Status": "Partial",
+        "Detail": "FileBot calls and their renaming rules are missing."
+      },
+      {
+        "Name": "IfaceWatch",
+        "Module": "Engine.RoutingSafety.cs",
+        "Status": "Partial",
+        "Detail": "Check the permitted route and binding. The switchover rules of the plugin must be checked separately."
+      },
+      {
+        "Name": "Label",
+        "Module": "ContentCategories.cs",
+        "Status": "Core feature",
+        "Detail": "Categorize files and filter jobs by labels."
+      },
+      {
+        "Name": "LabelPlus",
+        "Module": "Engine.PackageRules.cs",
+        "Status": "Partial",
+        "Detail": "Combine rules by tag, size, category and source. The hierarchy from LabelPlus remains open."
+      },
+      {
+        "Name": "ltConfig",
+        "Module": "Services.TorrentClients.cs",
+        "Status": "Open",
+        "Detail": "Specific settings of the foreign libtorrent instance are not written."
+      },
+      {
+        "Name": "Notifications",
+        "Module": "Engine.Delivery.cs",
+        "Status": "Partial",
+        "Detail": "Delivery status for your own destinations. All Deluge events are missing from notifications."
+      },
+      {
+        "Name": "Scheduler",
+        "Module": "Engine.WeeklyQueue.cs",
+        "Status": "Core feature",
+        "Detail": "Set weekly windows with start and end as well as separate up- and download limits."
+      },
+      {
+        "Name": "Stats",
+        "Module": "Engine.TaskStatistics.cs",
+        "Status": "Core feature",
+        "Detail": "Evaluate current rate, mean value, peak and time course for each order."
+      },
+      {
+        "Name": "Telegramer",
+        "Module": "Engine.Delivery.cs",
+        "Status": "Open",
+        "Detail": "Telegram bot messages are missing at the end, and reading public channels is another function."
+      },
+      {
+        "Name": "Toggle",
+        "Module": "–",
+        "Status": "Classification",
+        "Detail": "The packet name alone does not occupy the switched state."
+      },
+      {
+        "Name": "WebUi",
+        "Module": "Services.TorrentClients.cs",
+        "Status": "Partial",
+        "Detail": "Address external Deluge client and control your own tasks via API. A complete web interface is missing."
+      }
+    ]
+  },
+  {
+    "Id": 40,
+    "Name": "µTorrent",
+    "Group": "Torrents, magnets and seeding",
+    "Title": "Compact view and tempo course",
+    "Scope": "Web interface · no Windows core",
+    "Observation": "The BitTorrent public web interface handles repeat intervals and speed charts separately, and is not a proof of the source code of the Windows core.",
+    "Available": "Magnet and file selection, tempo, queue and status are available.",
+    "Next": "A compact line with current rate, moving average, remaining time and ratio. Limit gradient points per order. Receive the last valid status with time stamp if external status query is interrupted.",
+    "Check": "A paused job does not distort the remaining time, a temporary gap is shown as unknown, and the ad does not invent a completed download.",
+    "Modules": [
+      "Engine.TaskStatistics.cs",
+      "Engine.TorrentDiagnostics.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "webui.js · reqRetryDelayBase",
+        "Url": "https://github.com/bittorrent/webui/blob/4abe2081bd586ecaadf2d2997104d31846a8a8d5/webui.js#L64"
+      },
+      {
+        "Label": "speedgraph.js · plot",
+        "Url": "https://github.com/bittorrent/webui/blob/4abe2081bd586ecaadf2d2997104d31846a8a8d5/speedgraph.js#L11"
+      }
+    ],
+    "Connection": "The bencoded settings and the compact DHT file have different tasks. URL fields for the interface are not swarm contacts.",
+    "Functions": [
+      "Compact view and speed profile",
+      "Order priority and labels",
+      "Metadata status",
+      "Separate origin for tracker, DHT and peer exchange."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 41,
+    "Name": "NZBGet",
+    "Group": "Usenet and repair",
+    "Title": "Articles by replacement server and post-processing",
+    "Scope": "Project code · selected modules",
+    "Observation": "NCGet maintains failed servers per article and manages temporarily blocked providers in the pool.",
+    "Available": "The native NCB engine connects multiple providers and indexers, checks yEnc and repairs with PAR2. Transfer to NCBGet remains optional. Custom rules filter RSS and index requests and can row hits in pauses. A weekly plan template allows automatic downloads daily from 8 pm. The package preview shows identical files, possible samples, subtitles and protection markings without file intervention.",
+    "Next": "Detection of the supplier and the tested bytes per segment for each file. Handling missing items, time limit, registration and certificate errors separately. Repair, unpacking, sorting preview and library message with their own result. Deletion rules remain unselectable.",
+    "Check": "In the simulation, the main provider delivers two out of three items, only the missing item is fetched from the replacement provider, and the end file must be byte-like.",
+    "Modules": [
+      "Engine.UsenetFill.cs",
+      "Engine.NzbGet.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "ArticleDownloader.cpp · failed servers",
+        "Url": "https://github.com/nzbgetcom/nzbget/blob/211e5052928380f368461787fd64cee0bbe7c741/daemon/nntp/ArticleDownloader.cpp#L59"
+      },
+      {
+        "Label": "ServerPool.cpp · BlockServer",
+        "Url": "https://github.com/nzbgetcom/nzbget/blob/211e5052928380f368461787fd64cee0bbe7c741/daemon/nntp/ServerPool.cpp#L301"
+      },
+      {
+        "Label": "Doku · README.md · nzbgetcom/nzbget",
+        "Url": "https://github.com/nzbgetcom/nzbget/blob/211e5052928380f368461787fd64cee0bbe7c741/README.md#L33"
+      },
+      {
+        "Label": "Code · XmlRpc.h · nzbgetcom/nzbget",
+        "Url": "https://github.com/nzbgetcom/nzbget/blob/211e5052928380f368461787fd64cee0bbe7c741/daemon/remote/XmlRpc.h#L22"
+      }
+    ],
+    "Connection": "NNTP transmits the items. The control API reports queue and history. Server level, optional accounts and replacement servers determine where a missing segment is re-requested.",
+    "Functions": [
+      "Article inspection and reloading",
+      "PAR2, Unpacking and Categories",
+      "17 script types assessed individually",
+      "Preview deletion, sorting and notification actions."
+    ],
+    "Extensions": [
+      {
+        "Name": "Completion",
+        "Module": "Usenet.ArticleCheck.cs",
+        "Status": "Partial",
+        "Detail": "Check the completeness of individual articles before downloading. Automatic waiting and release rules are missing."
+      },
+      {
+        "Name": "EasySort",
+        "Module": "Engine.PackageRules.cs",
+        "Status": "Partial",
+        "Detail": "Assign files to a destination based on categories and file rules."
+      },
+      {
+        "Name": "EMail",
+        "Module": "Engine.Delivery.cs",
+        "Status": "Open",
+        "Detail": "Own SMTP delivery after an order is missing."
+      },
+      {
+        "Name": "ExtendedUnpacker",
+        "Module": "ArchiveExtraction.cs",
+        "Status": "Partial",
+        "Detail": "Process supported archive formats. Check rules for nested archives and other tools separately."
+      },
+      {
+        "Name": "FailureLink",
+        "Module": "Engine.ExternalNzbJobs.cs",
+        "Status": "Open",
+        "Detail": "The external error feedback to an indexer is missing."
+      },
+      {
+        "Name": "FakeDetector",
+        "Module": "PackageChecks.cs",
+        "Status": "Partial",
+        "Detail": "Make visible executable additions. A complete proof of deception during the download is missing."
+      },
+      {
+        "Name": "Logger",
+        "Module": "Engine.Tasks.cs",
+        "Status": "Partial",
+        "Detail": "Order and error states. Separate protocol format and rotation of the plugin are missing."
+      },
+      {
+        "Name": "Notify",
+        "Module": "Engine.Delivery.cs",
+        "Status": "Partial",
+        "Detail": "The receivers and events of the third-party module are not completely assigned."
+      },
+      {
+        "Name": "NotifyEmbyJellyfin",
+        "Module": "Engine.Delivery.cs",
+        "Status": "Open",
+        "Detail": "Targeted update of the Emby or Jellyfin library after import is missing."
+      },
+      {
+        "Name": "NotifyPlex",
+        "Module": "Engine.Delivery.cs",
+        "Status": "Open",
+        "Detail": "The selection of a Plex library by category and its update is missing."
+      },
+      {
+        "Name": "NotifySickChill",
+        "Module": "Engine.Delivery.cs",
+        "Status": "Open",
+        "Detail": "Transfer with copy, move and link type to SickChill is missing."
+      },
+      {
+        "Name": "PasswordDetector",
+        "Module": "ArchiveExtraction.RarIntegrity.cs",
+        "Status": "Partial",
+        "Detail": "Detect encrypted archives when processed. Early pauses during NNTP retrieval remain open."
+      },
+      {
+        "Name": "RemoveSamples",
+        "Module": "PackageChecks.cs",
+        "Status": "Partial",
+        "Detail": "Preview file names, sizes, subtitles and protected paths. No deletion or quarantine."
+      },
+      {
+        "Name": "ResetDateTime",
+        "Module": "Engine.ContentPackage.cs",
+        "Status": "Open",
+        "Detail": "Change times before the media import are not set again. Original times are currently preserved."
+      },
+      {
+        "Name": "SpeedControl",
+        "Module": "Engine.WeeklyQueue.cs",
+        "Status": "Partial",
+        "Detail": "Time-dependent speed limits are available and category-dependent rates must be supplemented separately."
+      },
+      {
+        "Name": "TidyIt",
+        "Module": "PackageChecks.cs",
+        "Status": "Partial",
+        "Detail": "Show protected directories and subtitles without a clear video in the package, no automatic cleaning up of the entire library."
+      },
+      {
+        "Name": "VideoSort",
+        "Module": "SearchMedia.cs",
+        "Status": "Partial",
+        "Detail": "Film and episode information. Sort templates with placeholders and destination preview remain open."
+      }
+    ]
+  },
+  {
+    "Id": 42,
+    "Name": "SABnzbd",
+    "Group": "Usenet and repair",
+    "Title": "Throttle and separate post-processing",
+    "Scope": "Project code · selected modules",
+    "Observation": "SABnzbd manages different error waiting times, the article stream and its own workspace for post-processing.",
+    "Available": "Internal download as standard and optional external transfer with status matching are available. No further client copy has been placed in MultiTunnelDL.",
+    "Next": "Mark the job as transferred only after confirmation of external ID. Search for this ID in the course of a connection loss, display time for queue, transfer, checking, repair and unpacking separately, treat a route loss as a separate break.",
+    "Check": "After a lost response, the simulation finds the external job again and does not send it twice. A failed unpackage appears as an error despite complete articles.",
+    "Modules": [
+      "Engine.SabNzbd.cs",
+      "Engine.NzbBridge.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "downloader.py · _PENALTY_TIMEOUT",
+        "Url": "https://github.com/sabnzbd/sabnzbd/blob/ca4aa5a9a78eae32f48d31a7a0fa72306c40e1bb/sabnzbd/downloader.py#L48"
+      },
+      {
+        "Label": "postproc.py · MAX_FAST_JOB_COUNT",
+        "Url": "https://github.com/sabnzbd/sabnzbd/blob/ca4aa5a9a78eae32f48d31a7a0fa72306c40e1bb/sabnzbd/postproc.py#L107"
+      },
+      {
+        "Label": "newswrapper.py · article_sink",
+        "Url": "https://github.com/sabnzbd/sabnzbd/blob/ca4aa5a9a78eae32f48d31a7a0fa72306c40e1bb/sabnzbd/newswrapper.py#L175"
+      },
+      {
+        "Label": "Doku · README.md · sabnzbd/sabnzbd",
+        "Url": "https://github.com/sabnzbd/sabnzbd/blob/ca4aa5a9a78eae32f48d31a7a0fa72306c40e1bb/README.md#L1"
+      },
+      {
+        "Label": "Code · config.py · sabnzbd/sabnzbd",
+        "Url": "https://github.com/sabnzbd/sabnzbd/blob/ca4aa5a9a78eae32f48d31a7a0fa72306c40e1bb/sabnzbd/config.py#L1"
+      }
+    ],
+    "Connection": "The API accepts NCB orders; the client uses its own news server; the local bridge status must report login, tunnel and transfer separately.",
+    "Functions": [
+      "Reconcile queue and course",
+      "Rate Limitation and Retry After",
+      "Show PAR2, Direct Unpacking and Post-Processing Separately",
+      "Stop when protection is lost."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 43,
+    "Name": "Hiddify",
+    "Group": "Tunnels and secure browsing",
+    "Title": "Profile status and active connection",
+    "Scope": "Project code · selected modules",
+    "Observation": "Hiddify separates the active profile, its update and the ongoing connection events; the local program folder contains separate GUI, CLI and core components.",
+    "Available": "Profile import, tunnel chains, protected routes and diagnostics exist. A stored choice is not yet a confirmed data flow.",
+    "Next": "In the Profile app, select path, actually confirmed adapter and time of last proof. Show changes to an imported profile first as a difference. If the proof is lost, stop new jobs without switching Windows.",
+    "Check": "A simulated profile remains selected, the adapter disappears, and the display changes to “Wait for protection”; no job changes to instant access unnoticed.",
+    "Modules": [
+      "Engine.TunnelChecks.cs",
+      "Engine.RouteServices.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "connection_repository.dart · watchConnectionStatus",
+        "Url": "https://github.com/hiddify/hiddify-app/blob/f7337ae905ba3d7f1de8b03a4f51341841e14f9f/lib/features/connection/data/connection_repository.dart#L34"
+      },
+      {
+        "Label": "profile_repository.dart · offlineUpdate",
+        "Url": "https://github.com/hiddify/hiddify-app/blob/f7337ae905ba3d7f1de8b03a4f51341841e14f9f/lib/features/profile/data/profile_repository.dart#L71"
+      },
+      {
+        "Label": "profile_parser.dart · ProfileParser",
+        "Url": "https://github.com/hiddify/hiddify-app/blob/f7337ae905ba3d7f1de8b03a4f51341841e14f9f/lib/features/profile/data/profile_parser.dart#L55"
+      },
+      {
+        "Label": "Doku · README.md · hiddify/hiddify-app",
+        "Url": "https://github.com/hiddify/hiddify-app/blob/f7337ae905ba3d7f1de8b03a4f51341841e14f9f/README.md#L20"
+      },
+      {
+        "Label": "Code · startup_connection.dart · hiddify/hiddify-app",
+        "Url": "https://github.com/hiddify/hiddify-app/blob/f7337ae905ba3d7f1de8b03a4f51341841e14f9f/lib/features/connection/model/startup_connection.dart#L12"
+      }
+    ],
+    "Connection": "Profile, selected exit and actual protected traffic must be checked separately. The included scheme describes possible options. Private profiles are left out.",
+    "Functions": [
+      "Route status, protection requirements, fault phase and reason for termination",
+      "Test per order and auxiliary process",
+      "No system-wide DNS or adapter change."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 44,
+    "Name": "Tor Browser",
+    "Group": "Tunnels and secure browsing",
+    "Title": "Browser separation and connection display",
+    "Scope": "Local browser sources · Tor project on GitLab",
+    "Observation": "Tor Browser separates settings, connection setup and the display of the path used in the delivered browser code. The local JavaScript source is readable directly in the program package.",
+    "Available": "There is a proprietary proxy browser and route selection, so protection against fingerprinting and the network isolation of Tor Browser are not guaranteed.",
+    "Next": "Separate sessions, clearly identify existing and new sessions and show the confirmed path for browser and download separately. If handed over manually, only accept the selected link. Do not copy browser profiles or cookies.",
+    "Check": "Two isolated test contexts are given different memory areas, and a missing route commitment blocks the handover, while ending one session does not affect the other.",
+    "Modules": [
+      "Engine.ProxyBrowser.cs",
+      "Engine.RouteUsage.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "Tor Project · Browser-Repository",
+        "Url": "https://gitlab.torproject.org/tpo/applications/tor-browser"
+      }
+    ],
+    "Connection": "A separate browser instance and its proxy work independently of the download engine, and a browser location does not occupy an active Tor connection.",
+    "Functions": [
+      "Browser transition and proxy status separately display",
+      "No cookie or profile transfer",
+      "Release per transfer",
+      "No automatic start."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 45,
+    "Name": "JumpJumpVPN",
+    "Group": "Tunnels and secure browsing",
+    "Title": "Provider status and accessible route",
+    "Scope": "Local program files · no confirmed original source code",
+    "Observation": "No reliable original public source code could be assigned for the specific Windows output, and similar link lists provide no proof of this.",
+    "Available": "Existing tunnels can be managed as profiles. There is no confirmed native JumpJumpVPN connection.",
+    "Next": "Show a local proxy or system route as a possible connection, label your profile name, provider, connection and outward path separately, and never accept an unknown third-party app as protection based on its process name.",
+    "Check": "A simulated process with a suitable name and no proven route remains unconfirmed.",
+    "Modules": [
+      "Engine.RouteUsage.cs",
+      "Engine.TunnelChecks.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "Doku · README.md · jumpjumpvpn/jumpjumpvpn.github.io",
+        "Url": "https://github.com/jumpjumpvpn/jumpjumpvpn.github.io/blob/167eb1056b8d1558950d43a19ff68c5b1a17e7bc/README.md#L81"
+      }
+    ],
+    "Connection": "The local installation contains its own program libraries. Without a confirmed interface contract, no reliable native provider connection can be derived from this.",
+    "Functions": [
+      "Supplier, Run, Selected Profile and Confirmed Route Show separately",
+      "Explicitly configure supported local interface",
+      "No relapse to direct traffic."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 46,
+    "Name": "Psiphon 3",
+    "Group": "Tunnels and secure browsing",
+    "Title": "Connection phases and local proxy",
+    "Scope": "Project code · selected modules",
+    "Observation": "Psiphon disconnects the connection manager from the transport and its local proxy interface, leaving the executable file on the desktop in a stand-alone manner.",
+    "Available": "App gateway, proxy selection, waiting status and cancellation in case of loss of protection are basics.",
+    "Next": "Disconnect the client started status from the confirmed local endpoint and ready-to-use transport. Use only one intentionally set endpoint. Name and stop all orders that depend on it when revoked.",
+    "Check": "A simulated transport accepts the start but does not report an end point. The order remains blocked. A revocation closes the associated session without changing the Windows proxy values.",
+    "Modules": [
+      "AppGateway.cs",
+      "Engine.RouteServices.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "connectionmanager.cpp · CONNECTION_MANAGER_STATE_STOPPED",
+        "Url": "https://github.com/Psiphon-Inc/psiphon-windows/blob/d3319c4172bb3a172c02fda75951d8612f4a7977/src/connectionmanager.cpp#L52"
+      },
+      {
+        "Label": "transport_connection.cpp · m_localProxy",
+        "Url": "https://github.com/Psiphon-Inc/psiphon-windows/blob/d3319c4172bb3a172c02fda75951d8612f4a7977/src/transport_connection.cpp#L30"
+      }
+    ],
+    "Connection": "A local proxy service can only be used after successful tunnel construction. The existence of the EXE does not occupy an active end point.",
+    "Functions": [
+      "Treat start-up, readiness and loss of protection separately",
+      "Choose local proxy consciously",
+      "Wait for interruption and continue only after confirmed route."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 47,
+    "Name": "JDownloader 2",
+    "Group": "Packages, archives and hosts",
+    "Title": "Packages, accounts and archives",
+    "Scope": "JDownloader source mirror",
+    "Observation": "JDownloader separates link capture, provider logic and unpacking.The local extension includes its own model for unpacking jobs.",
+    "Available": "Links collectors, crawl jobs, packages, link filters, accounts and archive processing are present. The package preview displays identical files, possible samples, subtitles and protection markers. It does not move or delete any files.",
+    "Next": "In the case of package rules, show only target, renamings, duplicates and subfolders as a preview. Assign provider errors to the affected link. Check multi-part archives in advance for completeness and only transfer them to the library after successful testing. Source archives are obtained as standard.",
+    "Check": "A package contains a duplicate link and an archive without a second part, the preview marks both, and when the part is completed, it is unpacked exactly once.",
+    "Modules": [
+      "Engine.Links.cs",
+      "Engine.Archive.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "LinkCollector.java · newJobLinkCrawler",
+        "Url": "https://github.com/mirror/jdownloader/blob/f274b29897aad2e0ff0d4fd148e42aadf8b622fa/src/jd/controlling/linkcollector/LinkCollector.java#L1295"
+      },
+      {
+        "Label": "PluginForHost.java · getAccountTrafficView",
+        "Url": "https://github.com/mirror/jdownloader/blob/f274b29897aad2e0ff0d4fd148e42aadf8b622fa/src/jd/plugins/PluginForHost.java#L1127"
+      },
+      {
+        "Label": "ExtractionController.java · getProcessedBytes",
+        "Url": "https://github.com/mirror/jdownloader/blob/f274b29897aad2e0ff0d4fd148e42aadf8b622fa/src/org/jdownloader/extensions/extraction/ExtractionController.java#L137"
+      },
+      {
+        "Label": "Code · InternetConnectionSettings.java · mirror/jdownloader",
+        "Url": "https://github.com/mirror/jdownloader/blob/f274b29897aad2e0ff0d4fd148e42aadf8b622fa/src/org/jdownloader/updatev2/InternetConnectionSettings.java#L23"
+      }
+    ],
+    "Connection": "Crawler, hoster, account selection, package rules and archive processing are their own levels. JAR records show included classes. A specific hoster can still fail.",
+    "Functions": [
+      "Left collectors, package rules and duplicate treatment",
+      "File selection and quotas",
+      "Hoster resolution per provider",
+      "Password dialogue, checking, repairing and unpacking."
+    ],
+    "Extensions": [
+      {
+        "Name": "Extraction",
+        "Module": "ArchiveExtraction.cs",
+        "Status": "Core feature",
+        "Detail": "Process supported ZIP, TAR, RAR and 7z cases and report errors per order."
+      }
+    ]
+  },
+  {
+    "Id": 48,
+    "Name": "OmniGet",
+    "Group": "Packages, archives and hosts",
+    "Title": "Permanent course and segmented media",
+    "Scope": "Project code · selected modules",
+    "Observation": "OmniGet has a limited order history and HLS planning with its own repetitions per segment.",
+    "Available": "CLI, Course, HLS, DASH and Library are available.",
+    "Next": "Save a summary per packet and the last state changes. Set it up for re-recording using sequence, track and media identifier. Restrict export for CLI and AI to statuses, times and sizes. Leave out private URL parameters.",
+    "Check": "A missing segment is repeated individually, and after restarting, one history line per order remains, and a signed example link does not appear in the export with any secret parameter.",
+    "Modules": [
+      "Engine.Library.cs",
+      "Hls.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "queue_history.rs · MAX_HISTORY_ENTRIES",
+        "Url": "https://github.com/tonhowtf/omniget/blob/7ad5fabfc3638f92fa145eceb0c149ea7cfbb8f7/src-tauri/src/core/queue_history.rs#L12"
+      },
+      {
+        "Label": "hls_downloader.rs · download_segment_with_retry",
+        "Url": "https://github.com/tonhowtf/omniget/blob/7ad5fabfc3638f92fa145eceb0c149ea7cfbb8f7/src-tauri/omniget-core/src/core/hls_downloader.rs#L393"
+      },
+      {
+        "Label": "Doku · README.md · tonhowtf/omniget",
+        "Url": "https://github.com/tonhowtf/omniget/blob/7ad5fabfc3638f92fa145eceb0c149ea7cfbb8f7/README.md#L156"
+      },
+      {
+        "Label": "Code · rpc.rs · tonhowtf/omniget",
+        "Url": "https://github.com/tonhowtf/omniget/blob/7ad5fabfc3638f92fa145eceb0c149ea7cfbb8f7/src-tauri/src/core/rpc.rs#L8"
+      }
+    ],
+    "Connection": "Browser extension, job control and media helpers perform separate tasks. A visible progress must fit the stored task after a restart.",
+    "Functions": [
+      "Confirmed browser takeover",
+      "Media track selection and segmented transmission",
+      "Course with real destination path",
+      "Continue pending processing."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 49,
+    "Name": "yt-dlp",
+    "Group": "Video and browser",
+    "Title": "Format preview and playlists",
+    "Scope": "Project code · selected modules",
+    "Observation": "yt-dlp separates the selection of a format from the subsequent processing steps.",
+    "Available": "Optional YouTube input, helper paths, own link collectors and media selection exist.",
+    "Next": "Show first available variants with resolution, frame rate, language, codec, expected size and required helper. Offer series of URLs and playlists with selection and duplicate preview. Check supported pages individually. Leave protected or unavailable variants visible.",
+    "Check": "A synthetic catalogue contains a single video and a separate 4K track, but without suitable helpers only the executable version remains selectable.",
+    "Modules": [
+      "Engine.YouTube.cs",
+      "Engine.PageLinks.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "YoutubeDL.py · build_format_selector",
+        "Url": "https://github.com/yt-dlp/yt-dlp/blob/484e9d210aa1133f5dd59c27276526089cdf71c2/yt_dlp/YoutubeDL.py#L259"
+      },
+      {
+        "Label": "ffmpeg.py · FFmpegMergerPP",
+        "Url": "https://github.com/yt-dlp/yt-dlp/blob/484e9d210aa1133f5dd59c27276526089cdf71c2/yt_dlp/postprocessor/ffmpeg.py#L820"
+      },
+      {
+        "Label": "Doku · README.md · yt-dlp/yt-dlp",
+        "Url": "https://github.com/yt-dlp/yt-dlp/blob/484e9d210aa1133f5dd59c27276526089cdf71c2/README.md#L224"
+      },
+      {
+        "Label": "Code · plugins.py · yt-dlp/yt-dlp",
+        "Url": "https://github.com/yt-dlp/yt-dlp/blob/484e9d210aa1133f5dd59c27276526089cdf71c2/yt_dlp/plugins.py#L19"
+      }
+    ],
+    "Connection": "An extractor determines formats and playlists before the actual call-up, and external auxiliary programs may require their own connections.",
+    "Functions": [
+      "Format selection, subtitles and languages",
+      "Playlist Preview",
+      "Show helper version and route",
+      "Do not automatically execute external extensions."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 50,
+    "Name": "FFmpeg",
+    "Group": "Streaming and audio",
+    "Title": "Merging and synchronicity",
+    "Scope": "Project code · selected modules",
+    "Observation": "FFmpeg reads input streams, treats timestamps and closes the output container separately.",
+    "Available": "HLS, DASH, FFmpeg and a separate selection for image and sound are available.",
+    "Next": "Show start time, duration and offset per track; set the final destination only after successful completion of the container and local testing; and, if cancelled, receive the input tracks and an understandable reason for repetition.",
+    "Check": "A synthetic audio track starts 250 ms offset. The test measures the expected offset before and after the merging. If the file close is missing, \"ready\" remains locked.",
+    "Modules": [
+      "MediaMuxer.cs",
+      "Dash.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "ffmpeg_demux.c · av_read_frame",
+        "Url": "https://github.com/FFmpeg/FFmpeg/blob/28c10b376faf66b214fffc8c3d0ca6745db58580/fftools/ffmpeg_demux.c#L867"
+      },
+      {
+        "Label": "ffmpeg_mux.c · of_write_trailer",
+        "Url": "https://github.com/FFmpeg/FFmpeg/blob/28c10b376faf66b214fffc8c3d0ca6745db58580/fftools/ffmpeg_mux.c#L791"
+      },
+      {
+        "Label": "Doku · README.md · FFmpeg/FFmpeg",
+        "Url": "https://github.com/FFmpeg/FFmpeg/blob/28c10b376faf66b214fffc8c3d0ca6745db58580/README.md#L1"
+      },
+      {
+        "Label": "Code · network.c · FFmpeg/FFmpeg",
+        "Url": "https://github.com/FFmpeg/FFmpeg/blob/28c10b376faf66b214fffc8c3d0ca6745db58580/libavformat/network.c#L2"
+      }
+    ],
+    "Connection": "Demuxer, decoder, filter and muxer perform different tasks, and a media tool can also open URLs itself, and local merge should only use verified local input.",
+    "Functions": [
+      "Choose image and sound",
+      "Compare timestamps and runtime",
+      "Differentiate copying and recoding",
+      "Check the output file before completion."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 51,
+    "Name": "Deno",
+    "Group": "Video and browser",
+    "Title": "Script runtime with limited rights",
+    "Scope": "Project code · selected modules",
+    "Observation": "Deno maps permission requirements separately from the actual check. The presence of the EXE does not occupy a GitHub version and no successful script run.",
+    "Available": "The interface checks the stored helper path and the integrated extensions have separate control mechanisms.",
+    "Next": "Show purpose, version and requested rights before use. Allow only required files and destinations. Limit execution time and output. Provide a targeted explanation if authorization is missing and waive blanket approval.",
+    "Check": "A simulated helper requires a foreign path or additional destination, the task remains blocked and indicates the missing authorization, and the remaining download operation continues.",
+    "Modules": [
+      "Engine.YouTube.cs",
+      "Engine.Unified.cs"
+    ],
+    "Sources": [
+      {
+        "Label": "lib.rs · check_net_url",
+        "Url": "https://github.com/denoland/deno/blob/e619bfc68843e4f0b4333622a979e2e9d47ae4b8/runtime/permissions/lib.rs#L4869"
+      },
+      {
+        "Label": "permissions.rs · PermissionArgs",
+        "Url": "https://github.com/denoland/deno/blob/e619bfc68843e4f0b4333622a979e2e9d47ae4b8/runtime/ops/permissions.rs#L20"
+      },
+      {
+        "Label": "Doku · README.md · denoland/deno",
+        "Url": "https://github.com/denoland/deno/blob/e619bfc68843e4f0b4333622a979e2e9d47ae4b8/README.md#L114"
+      },
+      {
+        "Label": "Code · bootstrap.rs · denoland/deno",
+        "Url": "https://github.com/denoland/deno/blob/e619bfc68843e4f0b4333622a979e2e9d47ae4b8/runtime/ops/bootstrap.rs#L9"
+      }
+    ],
+    "Connection": "The JavaScript runtime works with separate permissions for files, network, environment and processes. installation alone does not give a desired application release to a script.",
+    "Functions": [
+      "Connecting the auxiliary process and the order",
+      "Minimum rights",
+      "Time limit, cancellation and return status",
+      "Do not start any foreign scripts from the plugin inventory."
+    ],
+    "Extensions": []
+  },
+  {
+    "Id": 52,
+    "Name": "My Shared Folder",
+    "Group": "eMule and Gnutella",
+    "Title": "Consciously selected release folders",
+    "Scope": "Ordnerkonzept",
+    "Observation": "\"My Shared Folder\" is a folder concept, and it's designed to preview the selection.",
+    "Available": "Individual files and suitable checked order folders can be selected in the library.",
+    "Next": "Show files, exclusions and allowed destination networks before sharing a folder. Include subfolders by selection only. Hold new files first. Document revocation per service without deleting the file.",
+    "Check": "A new file below the folder is not automatically published, a link to outside of the selected folder is rejected, and revocation leaves the originals unchanged.",
+    "Modules": [
+      "Engine.ContentIdentity.cs",
+      "Engine.ContentSlots.cs"
+    ],
+    "Sources": [],
+    "Connection": "A folder reference can designate a location, and sharing requires additional rules per network, data identity and explicit confirmation.",
+    "Functions": [
+      "Select files and package limits",
+      "Check for enclosure and exclusion",
+      "Reuse existing swarms",
+      "Leave empty network locations visible until a takeover is confirmed."
+    ],
+    "Extensions": []
+  }
+]

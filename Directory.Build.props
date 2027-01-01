@@ -1,0 +1,19 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework Condition="'$(MTDLPortable)' == 'true' and ('$(MSBuildProjectName)' == 'Core' or '$(MSBuildProjectName)' == 'Cli' or '$(MSBuildProjectName)' == 'Api' or '$(MSBuildProjectName)' == 'DownloadIntake')">net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Version>0.8.42</Version>
+    <BaseOutputPath Condition="'$(DNA_BUILD_ROOT)' != ''">$(DNA_BUILD_ROOT)/$(MSBuildProjectName)/bin/</BaseOutputPath>
+    <BaseIntermediateOutputPath Condition="'$(DNA_BUILD_ROOT)' != ''">$(DNA_BUILD_ROOT)/$(MSBuildProjectName)/obj/</BaseIntermediateOutputPath>
+    <DefaultItemExcludes Condition="'$(DNA_BUILD_ROOT)' != ''">$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release' and '$(TargetFramework)' != 'net48'">
+    <Optimize>true</Optimize>
+    <TieredCompilation>true</TieredCompilation>
+    <TieredPGO>true</TieredPGO>
+    <!-- Opt in only with a matching offline crossgen2 pack for the requested RID. -->
+    <PublishReadyToRun Condition="'$(MTDLReadyToRun)' == 'true' and '$(RuntimeIdentifier)' != ''">true</PublishReadyToRun>
+  </PropertyGroup>
+</Project>

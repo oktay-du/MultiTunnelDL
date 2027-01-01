@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+package main
+
+import (
+    "doubletake/internal/airplay"
+    "fmt"
+    "os"
+)
+func main(){
+    if len(os.Args)!=2||os.Args[1]!="session"{
+        fmt.Fprintln(os.Stderr,"Expected session")
+        os.Exit(2)
+    }
+    if err:=airplay.ServeMTDLFairPlay(os.Stdin,os.Stdout);err!=nil{
+        // Avoid printing challenge, response or media key bytes.
+        fmt.Fprintln(os.Stderr,"FairPlay session failed")
+        os.Exit(1)
+    }
+}

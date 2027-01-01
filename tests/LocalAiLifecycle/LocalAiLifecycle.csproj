@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><OutputType>Exe</OutputType><UseWindowsForms>true</UseWindowsForms><UseAppHost>false</UseAppHost></PropertyGroup>
+<ItemGroup><Reference Include="Core"><HintPath>../../dist/Windows/Core.dll</HintPath><Private>false</Private></Reference></ItemGroup>
+</Project>

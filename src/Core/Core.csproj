@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <None Condition="'$(MTDLPortable)' != 'true' and Exists('MultiTunnelDL.Vision.dll')" Update="MultiTunnelDL.Vision.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Condition="'$(MTDLPortable)' != 'true' and Exists('libsodium.dll')" Update="libsodium.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Condition="'$(MTDLPortable)' != 'true' and Exists('vcruntime140.dll')" Update="vcruntime140.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../licenses/libsodium.txt" Link="libsodium.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../licenses/hyperclix.txt" Link="hyperclix.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Locales/*.json" LogicalName="MultiTunnelDL.Ui.%(Filename).json" />
+    <EmbeddedResource Include="StudioBridge.py" LogicalName="StudioBridge.py" />
+    <EmbeddedResource Include="NpvtTables.bin" LogicalName="NpvtTables" />
+    <EmbeddedResource Include="GopeedNetwork.js" LogicalName="GopeedNetwork.js" />
+    <EmbeddedResource Include="GopeedUrl.js" LogicalName="GopeedUrl.js" />
+    <EmbeddedResource Include="GopeedBlob.js" LogicalName="GopeedBlob.js" />
+    <EmbeddedResource Include="BiglyBtRegex.java" LogicalName="BiglyBtRegex.java" />
+    <EmbeddedResource Include="GopeedCommunityCatalog.json" LogicalName="GopeedCommunityCatalog.json" />
+    <EmbeddedResource Include="GopeedHistoricalRuns.json" LogicalName="GopeedHistoricalRuns.json" />
+    <EmbeddedResource Include="TvSources.tsv" LogicalName="TvSources.tsv" />
+    <EmbeddedResource Include="QbitCommunityCatalog.json" LogicalName="QbitCommunityCatalog.json" />
+    <EmbeddedResource Include="ObservedPublicTorrentTrackers.json" LogicalName="ObservedPublicTorrentTrackers.json" />
+    <EmbeddedResource Include="ConnectionReference.tsv" LogicalName="ConnectionReference.tsv" />
+    <EmbeddedResource Include="AppReferences.json" LogicalName="AppReferences.json" />
+    <EmbeddedResource Include="LocalOptionGuide.json" LogicalName="LocalOptionGuide.json" />
+    <InternalsVisibleTo Include="multitunneldl-transfer" Condition="'$(MTDLPortable)' == 'true'" />
+    <InternalsVisibleTo Include="MultiTunnelDL" />
+    <InternalsVisibleTo Include="DownloadIntake" />
+    <InternalsVisibleTo Include="MultiTunnelDL.FixtureCli" />
+    <PackageReference Include="Jint" Version="4.18.2" />
+    <PackageReference Include="SharpCompress" Version="0.50.12" />
+    <PackageReference Include="SSH.NET" Version="2026.0.1" />
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
+  </ItemGroup>
+</Project>

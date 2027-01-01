@@ -1,0 +1,150 @@
+"""Exercise the local task API without starting the desktop or any download."""
+
+
+import http.client
+import http.server
+import hmac
+import json
+import os
+import pathlib
+import queue
+import secrets
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+
+def main(cli):
+    with tempfile.TemporaryDirectory(prefix="multitunneldl-api-") as temp:
+        root = pathlib.Path(temp)
+        token = secrets.token_urlsafe(36)
+        credentials = root / "token.txt"
+        credentials.write_text(token, encoding="ascii")
+        secret = secrets.token_urlsafe(36)
+        deliveries = queue.Queue()
+
+        class Receiver(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers["Content-Length"]))
+                signed = self.headers["X-MultiTunnelDL-Timestamp"].encode() + b"." + body
+                correct = "sha256=" + hmac.digest(secret.encode(), signed, "sha256").hex()
+                valid = hmac.compare_digest(self.headers["X-MultiTunnelDL-Signature"], correct)
+                deliveries.put((json.loads(body), valid))
+                self.send_response(204 if valid else 401)
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+
+        receiver = http.server.HTTPServer(("127.0.0.1", 0), Receiver)
+        threading.Thread(target=receiver.serve_forever, daemon=True).start()
+        webhook = root / "webhooks.json"
+        webhook.write_text(json.dumps([{
+            "url": f"http://127.0.0.1:{receiver.server_port}/events",
+            "secret": secret,
+            "events": ["created"],
+            "replay": True,
+        }]), encoding="ascii")
+        with socket.socket() as reservation:
+            reservation.bind(("127.0.0.1", 0))
+            port = reservation.getsockname()[1]
+
+        env = dict(os.environ, MULTITUNNELDL_DATA=str(root / "state"))
+        executable = [str(cli)] if cli.suffix.lower() == ".exe" else ["dotnet", str(cli)]
+        process = subprocess.Popen(
+            [*executable, str(port), str(credentials), str(webhook)],
+            env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        try:
+            def call(verb, path, data=None, authenticated=True):
+                headers = {"Authorization": "Bearer " + token} if authenticated else {}
+                body = json.dumps(data) if data is not None else None
+                if body is not None:
+                    headers["Content-Type"] = "application/json"
+                connection = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
+                try:
+                    connection.request(verb, "/api/v1" + path, body=body, headers=headers)
+                    response = connection.getresponse()
+                    return response.status, json.loads(response.read())
+                finally:
+                    connection.close()
+
+            limit = time.monotonic() + 5
+            while True:
+                try:
+                    assert call("GET", "/tasks", authenticated=False)[0] == 401
+                    break
+                except OSError:
+                    if process.poll() is not None:
+                        raise RuntimeError(process.communicate()[0].decode())
+                    if time.monotonic() > limit:
+                        raise
+                    time.sleep(.05)
+
+            browser = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
+            try:
+                browser.request("GET", "/")
+                page = browser.getresponse()
+                html = page.read().decode("utf-8")
+                csp = page.headers.get("Content-Security-Policy", "")
+                assert page.status == 200 and 'id="token"' in html and '"/api/v1/"' in html
+                assert "frame-ancestors 'none'" in csp and "connect-src 'self'" in csp
+            finally:
+                browser.close()
+
+            assert call("POST", "/tasks", {"urls": ["https://example.invalid/abc"], "route": "direct"})[0] == 400
+            assert call("POST", "/tasks", {"urls": ["https://example.invalid/abc"], "unknown": True})[0] == 400
+            assert call("POST", "/tasks", {"urls": ["https://example.invalid/abc"], "package": "Fixture",
+                                           "namePattern": "{index}-{name}", "priority": 1})[0] == 201
+            assert call("GET", "/tasks?status=waiting") == (200, [])
+            status, tasks = call("GET", "/tasks?status=paused")
+            assert status == 200 and len(tasks) == 1
+            task = tasks[0]
+            assert task["name"] == "01-abc" and task["priority"] == 1 and task["package"] == "Fixture"
+            assert call("GET", "/tasks/" + task["id"])[1]["task"]["id"] == task["id"]
+            assert call("GET", "/limits", authenticated=False)[0] == 401
+            assert call("GET", "/limits") == (200, {"downloadLimitKiB": 0})
+            assert call("PATCH", "/limits", {"downloadLimitKiB": -1})[0] == 400
+            assert call("PATCH", "/limits", {"downloadLimitKiB": 384}) == (200, {"downloadLimitKiB": 384})
+            assert call("GET", "/limits") == (200, {"downloadLimitKiB": 384})
+            task_limit = "/tasks/" + task["id"] + "/limits"
+            assert call("PATCH", task_limit, {})[0] == 400
+            assert call("PATCH", task_limit, {"downloadLimitKiB": 128}) == (200, {"downloadLimitKiB": 128})
+            assert call("GET", "/tasks/" + task["id"])[1]["downloadLimitKiB"] == 128
+            assert call("POST", "/queue", {"action": "stop-after", "stopAfter": task["id"]})[0] == 400
+            assert call("POST", "/queue", {"action": "stop-after", "stopAfter": "off"})[0] == 200
+            assert call("GET", "/queue")[1]["stopAfter"] is None
+            assert call("POST", "/queue", {"action": "pause-active"})[0] == 200
+            assert call("GET", "/queue")[1]["held"]
+            event, valid = deliveries.get(timeout=5)
+            assert valid and event["event"] == "created" and event["id"] == task["id"] and "url" not in event
+            assert call("GET", "/tasks/unknown")[0] == 404
+            status, action = call("POST", "/actions", {"action": "remove", "ids": [task["id"], "unknown"]})
+            assert status == 200 and action["changed"] == 1 and len(action["skipped"]) == 1
+            assert call("GET", "/tasks") == (200, [])
+            status, events = call("GET", "/events?after=0&limit=10")
+            assert status == 200 and not events["historyGap"] and [item["event"] for item in events["events"]] == ["created", "removed"]
+            assert call("GET", f"/events?after={events['latest']}")[1]["events"] == []
+            try:
+                deliveries.get(timeout=1.25)
+            except queue.Empty:
+                pass
+            else:
+                raise AssertionError("filtered event delivered")
+            print("Loopback REST token, task and queue controls, bandwidth limits, event cursor, webhook filter and HMAC verified.")
+        finally:
+            if process.poll() is None:
+                process.terminate()
+            output, error = process.communicate(timeout=5)
+            receiver.shutdown()
+            receiver.server_close()
+            if sys.exc_info()[0] is not None:
+                print(f"CLI stdout: {output.decode(errors='replace')}\nCLI stderr: {error.decode(errors='replace')}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main(pathlib.Path(sys.argv[1]).resolve())

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>MultiTunnelDL</title>
+<link rel="stylesheet" href="popup.css">
+<body>
+<header><h1>MultiTunnelDL</h1><span id="connection" role="status">Checking connection …</span></header>
+<p><button id="site-pause" hidden aria-pressed="false"></button></p>
+<nav aria-label="Section">
+<button aria-pressed="true" data-panel="page">This page</button>
+<button aria-pressed="false" data-panel="downloads">Downloads</button>
+<button aria-pressed="false" data-panel="settings">Settings</button>
+</nav>
+<section id="downloads" hidden>
+<div class="batch"><input id="find-task" type="search" aria-label="Search browser tasks" placeholder="Search downloads"><button id="reload-tasks">Refresh</button></div>
+<select id="task-filter" aria-label="Status"><option value="all">All browser jobs</option><option value="running">Running</option><option value="waiting">Waiting or paused</option><option value="done">Finished</option><option value="failed">Failed</option></select>
+<ul id="tasks" aria-label="Browser jobs"></ul>
+<p id="task-count" role="status"></p>
+<button id="hide-finished">Prepared hides</button>
+</section>
+<section id="page">
+<div class="batch"><button id="scan">Refresh</button>
+<label><input type="checkbox" id="gallery">Images of the page</label></div>
+<p id="status" role="status">Looking for download links in this tab …</p>
+<div class="batch"><label><input id="select-visible" type="checkbox">All hits</label><button id="queue-selection" disabled>Send selected links</button></div>
+<ul id="hits" aria-label="Download-Links"></ul>
+<p><button id="inline">Show download arrows on this website</button></p>
+<details><summary>Recognized hoster links</summary>
+<p><button id="clear-history">Clear history</button></p><ul id="history" aria-label="Hoster course"></ul>
+</details>
+<div id="preview-place"></div>
+</section>
+<section id="settings" hidden>
+<p>A website break is valid until the end of the browser session. Manual handovers remain possible.</p>
+<details open><summary>Network media</summary>
+<p>Video and audio sources that are already visible will automatically appear, and for dynamic streams you can watch the requests from this tab.</p>
+<button id="watch">Watch</button><button id="stop">Terminate and delete</button>
+</details>
+<details open><summary>Browser downloads are transferred</summary>
+<p>Set the domains and file types in MultiTunnelDL under Browser. Appropriate addresses appear in the link collector.</p>
+<button id="download-capture">Activate detection</button>
+</details>
+</section>
+<form id="preview">
+<label for="link">Redirect URL</label><div><input id="link" type="url" required placeholder="https://…"><button type="submit">Check destination</button></div>
+</form>
+<section id="target" hidden><p id="destination"></p><button id="add-target">Take over the copied destination link</button></section>
+<script src="links.js"></script>
+<script src="popup.js"></script>
+<script src="overview.js"></script>
+</body>
+</html>

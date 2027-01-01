@@ -1,0 +1,95 @@
+"""Validate the Hiddify 6 import formats with dummy credentials and loopback addresses."""
+
+import secrets
+import base64
+import json
+import os
+from pathlib import Path
+import struct
+import subprocess
+import sys
+import tempfile
+import zlib
+from urllib.parse import urlunsplit
+
+CLI = Path(sys.argv[1]).resolve()
+
+
+def share(data):
+    return base64.urlsafe_b64encode(data).decode().rstrip("=")
+
+
+def box(data):
+    return struct.pack(">I", len(data)) + zlib.compress(data)
+
+
+with tempfile.TemporaryDirectory(prefix="multitunneldl-hiddify-") as directory:
+    root = Path(directory)
+    env = dict(os.environ, MULTITUNNELDL_DATA=str(root / "state"))
+
+    def command(*args, stdin=None):
+        reply = subprocess.run([CLI, *args], input=stdin, env=env, capture_output=True,
+                               encoding="utf-8", timeout=20)
+        result = json.loads(reply.stdout)
+        assert result["ok"], (args, result, reply.stderr)
+        return result["result"]
+
+    private = base64.b64encode(bytes(range(1, 33))).decode()
+    public = base64.b64encode(bytes(range(33, 65))).decode()
+    config = (f"[Interface]\nPrivateKey = {private}\nAddress = 10.33.0.2/32\nJc = 5\nJmin = 40\nJmax = 70\n"
+              f"S1 = 0\nS2 = 0\nH1 = 1\nH2 = 2\nH3 = 3\nH4 = 4\n[Peer]\nPublicKey = {public}\n"
+              "AllowedIPs = 0.0.0.0/0, ::/0\nEndpoint = 127.0.0.1:51444\nPersistentKeepalive = 25-28\n")
+    archive = {"description": "Amnezia Qt", "defaultContainer": "amnezia-awg", "containers": [
+        {"container": "amnezia-awg", "awg": {"last_config": json.dumps({"config": config.replace("10.33.", "10.34.")})}}]}
+    loopback = f"fixture:{secrets.token_hex(16)}@127.0.0.1:1443"
+    ss = share(b"aes-256-gcm:secret@127.0.0.1:2444")
+    key = "0123456789abcdef" * 4
+    links = [
+        "juicity://aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee:example@127.0.0.1:1443?sni=example.invalid&underlay=1#Juicity",
+        "juicity://aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee:example@127.0.0.1:1443?sni=example.invalid&underlay=0#JuicityOff",
+        "sq://user:example@127.0.0.1:1443?sni=example.invalid&udp_mode=stream&zero_rtt=true&alpn=h3#Shadow",
+        "shadowquic://user:example@127.0.0.1:1443?sni=example.invalid&udp_mode=stream&zero_rtt=true&alpn=h3#Equivalent",
+        f"gooserelay://{key}@127.0.0.1:1443?script=https%3A%2F%2Fscript.google.com%2Fmacros%2Fs%2FAK_TEST%2Fexec&sni=example.invalid#Goose",
+        f"vpn://{share(config.encode())}#3x-ui",
+        f"vpn://{share(box(json.dumps(archive).encode()))}",
+        f"ss://{ss}#Legacy",
+        "tuic://aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee:example@127.0.0.1:1443?sni=example.invalid&udp_relay_mode=native#TUIC",
+        "anytls://example@127.0.0.1:1443?sni=example.invalid#AnyTLS",
+        "hysteria://127.0.0.1:1443?auth=example&peer=example.invalid&upmbps=10&downmbps=30#Hysteria1",
+        "snell://fixture@127.0.0.1:1443?version=5&obfs=http&obfs-host=example.invalid#Snell5",
+        urlunsplit(("naive+https", loopback, "", "sni=example.invalid", "NaiveHTTPS")),
+        urlunsplit(("naive+quic", loopback, "", "sni=example.invalid&uot=0", "NaiveQUIC")),
+        urlunsplit(("mierus", loopback, "", "port=2443-2444&protocol=TCP&protocol=UDP", "Mieru")),
+    ]
+    parsed = command("import", "-", stdin="\n".join(links))
+    assert (parsed["added"], parsed["duplicates"], parsed["errors"]) == (14, 1, []), parsed
+    exports = {}
+    for profile in command("status")["profiles"]:
+        assert not profile["type"].startswith("hiddify/"), profile["type"]
+        native = json.loads(command("export", profile["id"], "config")["text"])
+        entry = (native.get("outbounds") or native["endpoints"])[0]
+        exports[profile["name"]] = entry
+        if profile["name"] == "JuicityOff":
+            assert command("juicity-underlay", profile["id"])["requested"] is False
+    assert exports["Juicity"]["tls"]["enabled"] and exports["Juicity"]["underlay"]
+    assert exports["JuicityOff"]["underlay"] is False
+    assert exports["Shadow"]["udp_over_stream"] and exports["Shadow"]["zero_rtt_handshake"]
+    assert exports["Goose"]["script_keys"] == ["AK_TEST"]
+    assert exports["3x-ui"]["useIntegratedTun"] is False
+    assert exports["Amnezia Qt"]["peers"][0]["persistent_keepalive_interval"] == "25-28"
+    assert exports["Legacy"]["protocol"] == "shadowsocks"
+    assert exports["TUIC"]["udp_relay_mode"] == "native"
+    assert exports["AnyTLS"]["tls"]["server_name"] == "example.invalid"
+    assert exports["Hysteria1"]["down_mbps"] == 30
+    assert exports["Snell5"]["version"] == 4 and exports["Snell5"]["obfs_host"] == "example.invalid"
+    assert exports["NaiveHTTPS"]["tls"]["enabled"] and exports["NaiveHTTPS"]["udp_over_tcp"]["enabled"]
+    assert exports["NaiveQUIC"]["quic"]
+    assert exports["Mieru"]["portBindings"] == [{"protocol": "TCP", "port": 1443}, {"protocol": "UDP", "portRange": "2443-2444"}]
+    broken = [f"vpn://{share(struct.pack('>I', 2_000_000) + zlib.compress(config.encode()))}",
+              f"gooserelay://{key}@127.0.0.1:443?script=not%2Fa%2Fscript",
+              "sq://user@127.0.0.1"]
+    invalid = command("import", "-", stdin="\n".join(broken))
+    assert invalid["added"] == 0 and len(invalid["errors"]) == 3, invalid
+    rejected = command("import", "-", stdin=json.dumps({"type": "shadowquic", "server": "127.0.0.1", "detour": "outside"}))
+    assert rejected["added"] == 0, rejected
+    print("Hiddify-Links, zwei Amnezia-Container, Legacy-SS, Deduplizierung und Schutzgrenzen bestätigt.")

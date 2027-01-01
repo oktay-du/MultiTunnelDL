@@ -1,0 +1,139 @@
+"""Hoster policy and dispatch diagnostics using local HTTP proxies and dummy accounts."""
+
+import concurrent.futures
+import http.server
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import threading
+
+CLI = Path(sys.argv[1]).resolve()
+entered = threading.Event()
+release = threading.Event()
+timeout_release = threading.Event()
+
+
+class Fixture(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *_):
+        pass
+
+    def do_GET(self):
+        if self.path.endswith("/hold.bin"):
+            entered.set()
+            release.wait(20)
+        if self.path.endswith("/limited.bin"):
+            self.send_response(429)
+            self.send_header("Retry-After", "90")
+            body = b""
+        else:
+            self.send_response(200)
+            body = str(self.server.server_port).encode()
+        self.send_header("Content-Type", "application/octet-stream")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if self.path.endswith("/timeout.bin"):
+            timeout_release.wait(65)
+            return
+        self.wfile.write(body)
+
+
+def exercise(root, one, two):
+    env = dict(os.environ, MULTITUNNELDL_DATA=str(root / "state"))
+
+    def run(*args, timeout=30):
+        response = subprocess.run([CLI, *args], env=env, capture_output=True, encoding="utf-8", timeout=timeout)
+        assert response.returncode == 0, (args, response.stdout, response.stderr)
+        value = json.loads(response.stdout)
+        assert value["ok"], (args, value)
+        return value["result"]
+
+    def add(url):
+        return run("add", url)["added"][0]
+
+    def reason(job):
+        return run("job-decision", job)
+
+    profiles = root / "profiles.txt"
+    profiles.write_text(f"http://127.0.0.1:{one.server_port}#First\nhttp://127.0.0.1:{two.server_port}#Second")
+    run("import", str(profiles))
+    first, second = [profile["id"] for profile in run("status")["profiles"]]
+    run("set", "folder", str(root / "files"))
+    run("set", "direct", "true", "--allow-public-ip")
+    credentials = root / "dummy.txt"
+    credentials.write_text("fixture-not-a-secret")
+    run("account-add", "keep2share", "Native", first, str(credentials), "premium", "4", "-", "fixture-user")
+    run("account-add", "real-debrid", "Multi", second, str(credentials), "premium", "7",
+        "keep2share.cc,child.keep2share.cc")
+    run("hoster-rule", "set", "Keep2Share.cc.", "account-only", "false", "-", "2", "Multi", "Native")
+    run("hoster-rule", "set", "child.keep2share.cc", "account-only", "true", "-", "1", "Multi")
+    priority = add("https://keep2share.cc/file/abcdef1234")
+    exact = add("https://child.keep2share.cc/file/abcdef1234")
+    decision = reason(priority)
+    assert (decision["account"], decision["routeId"], decision["rule"], decision["routeLimit"]) == (
+        "Multi", second, "keep2share.cc", 2), decision
+    verified = reason(exact)
+    assert verified["code"] == "rule-account-unverified" and verified["rule"] == "child.keep2share.cc", verified
+    assert "fixture-not-a-secret" not in json.dumps([decision, verified, run("account-reset-check", "Multi")])
+    run("profile", "disable", second)
+    blocked = reason(priority)
+    assert blocked["code"] == "pinned-route-unavailable" and blocked["routeId"] == second, blocked
+    for job in (priority, exact):
+        run("job", "remove", job)
+    run("profile", "enable", second)
+
+    run("hoster-rule", "set", "guest.test", "guest", "false", second, "1")
+    held = add("http://guest.test/hold.bin")
+    next_job = add("http://guest.test/next.bin")
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
+        transfer = executor.submit(run, "run")
+        try:
+            assert entered.wait(10), "The pinned proxy did not receive the first download"
+            waiting = reason(next_job)
+            assert (waiting["code"], waiting["routeId"], waiting["routeInUse"]) == ("host-route-limit", second, 1), waiting
+        finally:
+            release.set()
+        done = transfer.result()
+    assert all(job["status"] == "Fertig" for job in done["jobs"]), done
+    for job in (held, next_job):
+        decision = reason(job)
+        assert decision["code"] == "finished" and decision["routeId"] == second, decision
+        assert any(event["code"] == "started" and event["route"] == second for event in decision["history"]), decision
+    assert (root / "files" / "next.bin").read_text() == str(two.server_port)
+
+    run("hoster-rule", "set", "rate.test", "guest", "false", second, "1")
+    limited = add("http://rate.test/limited.bin")
+    run("run")
+    error = reason(limited)
+    assert error["code"] == "rate-limited" and error["failure"]["httpStatus"] == 429, error
+    waiting = add("http://rate.test/later.bin")
+    run("run")
+    cooling = reason(waiting)
+    assert cooling["code"] == "host-cooldown" and cooling["retryAt"] == error["retryAt"], cooling
+    run("hoster-rule", "remove", "guest.test")
+    assert all(rule["domain"] != "guest.test" for rule in run("hoster-rules"))
+    if "--timeout" in sys.argv:
+        run("hoster-rule", "set", "slow.test", "guest", "false", second, "1")
+        slow = add("http://slow.test/timeout.bin")
+        run("run", timeout=70)
+        result = reason(slow)
+        assert result["code"] == "timeout" and result["routeId"] == second, result
+        print("Abgelaufene Lesezeit und beibehaltene Tunnelbindung bestätigt.")
+
+
+with (tempfile.TemporaryDirectory(prefix="multitunneldl-hoster-") as folder,
+      http.server.ThreadingHTTPServer(("127.0.0.1", 0), Fixture) as first_proxy,
+      http.server.ThreadingHTTPServer(("127.0.0.1", 0), Fixture) as second_proxy):
+    for proxy in (first_proxy, second_proxy):
+        threading.Thread(target=proxy.serve_forever, daemon=True).start()
+    try:
+        exercise(Path(folder), first_proxy, second_proxy)
+    finally:
+        timeout_release.set()
+        for proxy in (first_proxy, second_proxy):
+            proxy.shutdown()
+print("Hosterregeln, deaktivierte Route, Priorität, Parallelitätslimit und dauerhafte HTTP-429-Pause bestätigt.")

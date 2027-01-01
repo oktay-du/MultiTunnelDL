@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <AssemblyName>MultiTunnelDL</AssemblyName>
+  </PropertyGroup>
+  <!-- Windows AI is isolated in the registered native helper built with Build-WindowsSilica.ps1. -->
+  <!-- For a separately signed CPU package with a reviewed Phi-3 Mini 4K model.
+       A standard build neither references the runtime nor collects model files. -->
+  <PropertyGroup Condition="'$(MTDLGenAI)' == 'true'">
+    <TargetFramework>net10.0-windows10.0.22621.0</TargetFramework>
+    <DefineConstants>$(DefineConstants);MTDL_GENAI</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(MTDLGenAI)' == 'true'">
+    <PackageReference Include="Microsoft.ML.OnnxRuntimeGenAI" Version="0.20.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="libmpv-LICENSE.txt" CopyToPublishDirectory="PreserveNewest" Condition="Exists('../Core/libmpv-2.dll')" />
+    <None Include="../Core/libmpv-2.dll" Link="libmpv-2.dll" CopyToPublishDirectory="PreserveNewest" Condition="Exists('../Core/libmpv-2.dll')" />
+  </ItemGroup>
+  <ItemGroup><ProjectReference Include="../Core/Core.csproj" /></ItemGroup>
+  <ItemGroup><PackageReference Include="QRCoder" Version="1.9.0" /></ItemGroup>
+  <ItemGroup><EmbeddedResource Include="Assets/ProxyFlags.zip" LogicalName="ProxyFlags.zip" /></ItemGroup>
+</Project>

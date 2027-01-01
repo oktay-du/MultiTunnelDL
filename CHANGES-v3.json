@@ -1,0 +1,82 @@
+{
+  "docs/SharedSetup-v3.md": {
+    "after": "d11ea6b66dc2b684199619475519cda51ac87b2a519ff73ba73a14e87c03fe5e",
+    "before": null
+  },
+  "packaging/Python-Workers.md": {
+    "after": "5c1fe14a296e2cd656ed4085e43220766d60021dff77681da4bf18fc2cf060d9",
+    "before": "6e83cb2fc232257b95afc9a73d431a00ecc2408d54d1c82e2fdf4df79e0e9bd5"
+  },
+  "src/Cli/AppControl.cs": {
+    "after": "ec3f0b1a821a36658664a4ad89383524ab042222fbc94a30e2be2669adaa7d61",
+    "before": "76b4379a3cd9dca401d26f5a74f92a3413412a02497a8c5fc782d880edd21064"
+  },
+  "src/Core/Commands.cs": {
+    "after": "79a63bde3e4a554a42a1308bd8b6cdec953e619c2c40f85489dd205cf0a6e1d8",
+    "before": "1c7333777560eb10207e2910cf0c7b1b8ef41ff3503ede22d3a94a6f0a4b6907"
+  },
+  "src/Core/GgufModels.cs": {
+    "after": "84a3dd8fc9108cc5af6ae04b698fd9daa8ff09857b88c55c511e63083e53a6c4",
+    "before": "bd240be1196eb3c9604338f3581623a8181f1ba2e4e82e3909dbe6064eeed13f"
+  },
+  "src/Core/LocalAiMedia.cs": {
+    "after": "abdd450b4f923d3190393a4583d0757c4c3872a6ae31047a9c197e392ea97e82",
+    "before": "2865025fbcc4bf5085a015f84f5ccdf41d4f30dad1dd6323cd98a149de9293ee"
+  },
+  "src/Core/Locales/ar.json": {
+    "after": "1d7ad46595276d8ec962a6edff68c7b314f0d413ad9ed38f2265a689e9787f9f",
+    "before": "1f74bfb32155226dc4cf21ea2c0d5f1c475aa597e42331809865ba0fb638f8a6"
+  },
+  "src/Core/Locales/de.json": {
+    "after": "7d79eee9726ff7f98e4833b620f37a1e12730ad08ca6398a3d81ee2761adb691",
+    "before": "be29814a61e541432575c1e988c8862835523fff31842c6117769203c412bfe6"
+  },
+  "src/Core/Locales/en.json": {
+    "after": "6bc0ddc89f46f73f98b0b52566865136cbb3176d96188f5cae5652b2d61283fe",
+    "before": "bd6fca7f96091e4587603c07dfa0b33085363ce0fae6828ad86eaf6101d1e8f7"
+  },
+  "src/Core/Locales/tr.json": {
+    "after": "3d2e6f8a2d00c2a47ccbd0fa6696baea09993d62ff9fd753f365dee98aad45d2",
+    "before": "a4f411fd7fcb841488b8a421444905b309e367399d315cf610ba36f99540d8a6"
+  },
+  "src/Core/PythonApproval.cs": {
+    "after": "2ed4dde3ae7f66e586bfd5e97f872aae5424d47d48251676dbd1341dc205d10b",
+    "before": "b641f6617025ef51716cddfd4482d0306a7b58b896270082443fd5689b990fb1"
+  },
+  "src/Core/PythonWorker.cs": {
+    "after": "f29b60537cd421f97574ae67a642fd541a595b08ae33ae5b92ec0ac6888c7d1b",
+    "before": "8f010c6dc42d76db70c36b871cc11012b027687f81e62c1f0895b20eb98622c3"
+  },
+  "src/Core/SharedSetupV3.cs": {
+    "after": "b3f006133927d518da12ae7a2a3f21d5ac295b10ae1d05c57cb2da83eaf07eb5",
+    "before": null
+  },
+  "src/Desktop/MainWindow.SettingsPages.cs": {
+    "after": "32d1f2eb9e3c61acd387e99214f9437754b1316a204a82ce700b8a7753412e40",
+    "before": "f646087b9cbc1dc0442a8f5670b1a4748261fb7b5c61ce3a990b1ab69e00f274"
+  },
+  "tests/PythonRoles/Program.cs": {
+    "after": "c04424a93aac9dbb3bee6b0dcbea412134b75208e41efcd26dd80d3236ae2a40",
+    "before": "ae97c1f11b48206919faa5d9efd78725a2568fa4cbaa1ec55acfcb5592729e9d"
+  },
+  "tests/PythonRoles/SharedSetupTests.cs": {
+    "after": "8d477eff0b9a54f71265a21a3eb083cad6f757185ed7f45adf2a27e7ab8175e7",
+    "before": null
+  },
+  "tests/PythonRoles/run-v3.sh": {
+    "after": "12d8e5b17c0dbaea94fa15cf16792f2ab3783206a93381458ce0700c24dd193b",
+    "before": null
+  },
+  "tests/SharedSetupUi/AiSettings.csproj": {
+    "after": "872a2cb9a2398e504d337b7fa5da9bbfa3639ca16cc0faa0886e7c5ee507ac2e",
+    "before": null
+  },
+  "tests/SharedSetupUi/Program.cs": {
+    "after": "9f4e1e8f1301db00811150ebe99f65021853e6294842cb9467d70ada2e5bccb4",
+    "before": null
+  },
+  "tools/control_smoke.py": {
+    "after": "9b57341dac1b4df7b94a41aa87088803c583a6605a7ff4822a106b557219f247",
+    "before": "520d49d7dbb92d873731cfa83ba2e7c3db1692855a81a72e63d040aff7e0f881"
+  }
+}

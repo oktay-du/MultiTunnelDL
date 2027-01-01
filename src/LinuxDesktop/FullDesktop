@@ -1,0 +1,58 @@
+#!/bin/sh
+# Linux entry point for the same desktop, CLI and MCP host as the Windows ZIP.
+set -eu
+umask 077
+here=$(CDPATH= cd -- "$(dirname -- "$(readlink -f -- "$0")")" && pwd)
+case "${1:-}" in
+    --native) shift; exec "$here/Native/MultiTunnelDL" "$@" ;;
+    --install-menu) exec /usr/bin/python3 -IB "$here/Native/desktop.py" --install-menu ;;
+    --help|-h)
+        echo 'MultiTunnelDL [--cli COMMAND ... | --mcp | --install-menu]'
+        echo 'The shared desktop requires 64-bit Wine. Use --native before any command for the smaller GTK edition.'
+        exit ;;
+    --cli) shift; program=multitunneldl-cli.exe ;;
+    --mcp) shift; program=multitunneldl-cli.exe; set -- mcp "$@" ;;
+    '') program=MultiTunnelDL.exe ;;
+    *) echo 'Unknown option. Use --help.' >&2; exit 2 ;;
+esac
+
+if command -v wine64 >/dev/null 2>&1; then wine=wine64
+elif command -v wine >/dev/null 2>&1; then wine=wine
+elif [ -x /usr/lib/wine/wine64 ]; then wine=/usr/lib/wine/wine64
+else
+    echo 'Install Wine 10 or later (x64), or use ./MultiTunnelDL --native for the limited GTK edition.' >&2
+    exit 127
+fi
+[ -f "$here/Windows/$program" ] && [ -f "$here/Windows/runtime/dotnet.exe" ] || {
+    echo 'Incomplete package. Extract the full Linux archive.' >&2
+    exit 1
+}
+# Never use an existing personal Wine prefix, and never write to the app directory.
+data=${XDG_DATA_HOME:-"$HOME/.local/share"}/multitunneldl
+case "$data" in /*) ;; *) echo 'XDG_DATA_HOME must be absolute.' >&2; exit 2 ;; esac
+export WINEPREFIX="$data/wine-x64"
+mkdir -p "$WINEPREFIX"
+export WINEDEBUG=${WINEDEBUG:--all}
+export WINEDLLOVERRIDES="mscoree=b;mshtml,winemenubuilder.exe=d"
+unset DOTNET_ROOT DOTNET_ROOT_X64 DOTNET_CLI_HOME WINEARCH TMPDIR
+winpath() {
+    case "$1" in
+        /*) printf 'Z:%s' "$1" | tr '/' '\\' ;;
+        *) printf '%s' "$1" ;;
+    esac
+}
+if [ -n "${MULTITUNNELDL_DATA:-}" ]; then
+    MULTITUNNELDL_DATA=$(winpath "$MULTITUNNELDL_DATA")
+    export MULTITUNNELDL_DATA
+fi
+downloads=$(xdg-user-dir DOWNLOAD 2>/dev/null || true)
+case "$downloads" in /*) ;; *) downloads=$HOME/Downloads ;; esac
+MULTITUNNELDL_LINUX_DOWNLOADS=$(winpath "$downloads")
+export MULTITUNNELDL_LINUX_DOWNLOADS
+# Initialize the prefix without passing MCP pipes to background Wine services.
+# This also makes a broken Wine installation fail before a request is sent.
+if ! "$wine" cmd.exe /d /c exit 0 </dev/null >/dev/null 2>&1; then
+    echo 'Wine x64 initialization failed. Check the Wine installation or use --native.' >&2
+    exit 1
+fi
+exec "$wine" "$here/Windows/$program" "$@"

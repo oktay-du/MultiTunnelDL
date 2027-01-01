@@ -1,0 +1,207 @@
+"""Local tests for search, NZB handoff, onion routing and resumable route changes."""
+
+from concurrent.futures import ThreadPoolExecutor
+import http.server
+import json
+import os
+from pathlib import Path
+import socket
+import socketserver
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from urllib.parse import parse_qs, urlsplit
+
+CLI = Path(sys.argv[1]).resolve()
+DATA = b"route-test-" * 60000
+NZB = b'<?xml version="1.0"?><nzb><file subject="fixture"><segments><segment bytes="1" number="1">test</segment></segments></file></nzb>'
+HASH = "8ea64f5cd64cca87657545b32d1d8a4ef46c133f"
+ONION = "a" * 56 + ".onion"
+started = threading.Event()
+observed = []
+sent = []
+SOCKS_TARGETS = []
+
+
+class Server(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *_):
+        pass
+
+    def response(self, body, content_type="application/octet-stream"):
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        uri = urlsplit(self.path)
+        if uri.path == "/nzbase/api":
+            assert parse_qs(uri.query).get("q") == ["fixture"]
+            self.response(b'<!DOCTYPE rss SYSTEM "http://never.invalid/unsafe"><rss><channel><item><title>Fixture NZB</title><enclosure url="/out.nzb" length="128"/></item></channel></rss>', "application/xml")
+        elif uri.path == "/torrent/api":
+            tracker = "http%3A%2F%2Ftracker.invalid%2Fannounce"
+            entries = "".join(f'<item><title>{name}</title><enclosure url="magnet:?xt=urn:btih:{HASH}&amp;tr={tracker}" />'
+                f'<t:attr name="infohash" value="{HASH}"/><t:attr name="seeders" value="{num}"/></item>'
+                for name, num in (("Less seeds", 2), ("More seeds", 10)))
+            self.response(f'<rss xmlns:t="http://torznab.com"><channel>{entries}</channel></rss>'.encode(), "application/xml")
+        elif uri.path == "/out.nzb":
+            self.response(NZB)
+        elif uri.path == "/radarr/api/v3/movie/lookup":
+            self.response(b'[{"title":"Fixture Movie","year":2026,"imdbId":"tt1234567"}]')
+        elif uri.path == "/api/v2/search/status":
+            self.response(b'[{"id":7,"status":"Stopped","total":1}]')
+        elif uri.path == "/api/v2/search/results":
+            self.response(b'{"results":[{"fileName":"qBit fixture","fileUrl":"https://files.invalid/torrent","fileSize":12,"nbSeeders":11}]}')
+        elif uri.path == "/redirect":
+            self.send_response(302)
+            self.send_header("Location", f"http://{ONION}/download.bin")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+        elif uri.path == "/slow.bin":
+            offset = int(self.headers.get("Range", "bytes=0-")[6:-1])
+            observed.append((self.server.server_port, offset, self.headers.get("If-Range")))
+            self.send_response(206 if offset else 200)
+            self.send_header("Content-Length", str(len(DATA) - offset))
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("ETag", '"fixture-v1"')
+            if offset:
+                self.send_header("Content-Range", f"bytes {offset}-{len(DATA)-1}/{len(DATA)}")
+            self.end_headers()
+            if self.server is first:
+                self.wfile.write(DATA[:65536])
+                time.sleep(0.4)
+                self.wfile.write(DATA[65536:131072])
+                started.set()
+                time.sleep(4)
+            else:
+                self.wfile.write(DATA[offset:])
+        else:
+            self.response(b"OK")
+
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+        uri = urlsplit(self.path)
+        if uri.path == "/api/v2/search/start":
+            assert parse_qs(body.decode())["plugins"] == ["enabled"]
+            self.response(b'{"id":7}')
+        elif uri.path in ["/api/v2/search/stop", "/api/v2/search/delete"]:
+            self.response(b"")
+        elif uri.path == "/api/v2/torrents/add":
+            assert b"urls=" in body
+            self.response(b"Ok.")
+        elif uri.path == "/sab/api":
+            assert b'nzbfile' in body and NZB in body
+            sent.append("sab")
+            self.response(b'{"status":true,"nzo_ids":["test"]}')
+        elif uri.path == "/nzbget/jsonrpc":
+            assert json.loads(body)["method"] == "append"
+            sent.append("nzbget")
+            self.response(b'{"result":1}')
+        else:
+            self.send_error(404)
+
+
+def take(connection, count):
+    result = b""
+    while len(result) < count:
+        chunk = connection.recv(count - len(result))
+        if not chunk:
+            raise EOFError
+        result += chunk
+    return result
+
+
+class Socks(socketserver.BaseRequestHandler):
+    def handle(self):
+        try:
+            conn = self.request
+            conn.settimeout(8)
+            assert take(conn, 1) == b"\x05"
+            _ = take(conn, take(conn, 1)[0])
+            conn.sendall(b"\x05\x00")
+            assert take(conn, 4) == b"\x05\x01\x00\x03"
+            hostname = take(conn, take(conn, 1)[0]).decode()
+            take(conn, 2)
+            SOCKS_TARGETS.append(hostname)
+            conn.sendall(b"\x05\x00\x00\x01\x7f\x00\x00\x01\x00\x00")
+            request = b""
+            while b"\r\n\r\n" not in request:
+                request += take(conn, 1)
+            conn.sendall(b"HTTP/1.1 200 OK\r\nContent-Length: 9\r\nConnection: close\r\n\r\nTor route")
+        except (EOFError, TimeoutError, ConnectionResetError):
+            pass
+
+
+def call(*args, ok=True):
+    run = subprocess.run([CLI, *args], env=env, capture_output=True, encoding="utf-8", timeout=35)
+    value = json.loads(run.stdout)
+    assert value["ok"] is ok, value
+    return value["result"] if ok else value["error"]
+
+
+with tempfile.TemporaryDirectory(prefix="multitunneldl-search-test-") as directory:
+    root = Path(directory)
+    env = dict(os.environ, MULTITUNNELDL_DATA=str(root / "state"))
+    first = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Server)
+    second = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Server)
+    socks = socketserver.ThreadingTCPServer(("127.0.0.1", 0), Socks)
+    for server in [first, second, socks]:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        endpoint = f"http://127.0.0.1:{first.server_port}"
+        for kind, name, path in [("newznab", "NZB", "/nzbase/api"), ("torznab", "Torrent", "/torrent/api"),
+                                 ("radarr", "Movies", "/radarr"), ("qbittorrent", "qBit", ""),
+                                 ("sabnzbd", "SAB", "/sab"), ("nzbget", "NZBGet", "/nzbget")]:
+            call("service-add", kind, name, endpoint + path, "-")
+        call("set", "folder", str(root / "files"))
+        for provider in call("torrent-search-providers"):
+            if ":" not in provider["id"]:
+                call("torrent-search-provider", provider["id"], "false")
+        assert call("search", "fixture", "NZB")["errors"], "Local indexers require an explicit app exception"
+        call("routing-safety", "unsafe", "--allow-public-ip", "--app-vpn-optional")
+        call("direct-service", "app", "on", "--allow-public-ip")
+        search = call("search", "fixture")
+        assert not search["errors"], search
+        assert [hit["title"] for hit in search["hits"]] == ["qBit fixture", "More seeds", "Fixture NZB", "Fixture Movie (2026)"], search
+        qbit, _, nzb, __ = search["hits"]
+        assert call("torrent-send", "qBit", qbit["link"])["queued"]
+        saved = call("search-add", "nzb", nzb["link"], nzb["source"])
+        assert Path(saved["file"]).read_bytes() == NZB
+        assert call("nzb-link", "SAB", nzb["link"], nzb["source"])["ids"] == ["test"]
+        assert call("nzb-file", "NZBGet", saved["file"])["id"] == 1
+        assert sent == ["sab", "nzbget"]
+
+        profile = root / "http.txt"
+        profile.write_text(f"{endpoint}#First\nhttp://127.0.0.1:{second.server_port}#Second")
+        assert call("import", str(profile))["added"] == 2
+        job = call("add", "http://files.invalid/slow.bin")["added"][0]
+        with ThreadPoolExecutor() as pool:
+            running = pool.submit(call, "run")
+            assert started.wait(5)
+            assert call("reassign", job)["reassigned"] == 1
+            item = running.result(timeout=15)["jobs"][0]
+        assert item["route"] == "Second" and item["status"] == "Fertig", item
+        assert Path(item["file"]).read_bytes() == DATA and observed[1][1:] == (131072, '"fixture-v1"'), observed
+
+        call("add", f"http://{ONION}/download.bin")
+        assert call("run")["jobs"][-1]["status"] == "Wartet"
+        call("add", "http://files.invalid/redirect")
+        assert call("run")["jobs"][-1]["status"] == "Fehler"
+        tor = call("tor", str(socks.server_address[1]))["id"]
+        call("add-via", tor, "http://files.invalid/tor.bin")
+        jobs = call("run")["jobs"]
+        onion = next(job for job in jobs if ".onion/" in job["url"])
+        assert onion["status"] == "Fertig", onion
+        assert Path(onion["file"]).read_bytes() == b"Tor route"
+        assert jobs[-1]["status"] == "Fertig", jobs[-1]
+        assert sorted(SOCKS_TARGETS) == sorted([ONION, "files.invalid"]), SOCKS_TARGETS
+        print("Suche, Duplikate, NZB- und qBittorrent-Übergabe, HTTP-Resume beim Routenwechsel und Onion-Zwang bestätigt.")
+    finally:
+        for server in [first, second, socks]:
+            server.shutdown()
+            server.server_close()

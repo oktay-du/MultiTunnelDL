@@ -1,0 +1,117 @@
+"""Exercise native NZB routing and the protected regional scheduler with local fixtures."""
+
+import http.server
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import threading
+
+
+CLI = Path(sys.argv[1]).resolve()
+
+
+class Proxy(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+    def do_GET(self):
+        self.server.calls.append(self.path)
+        data = b"regional fixture"
+        self.send_response(200)
+        self.send_header("Content-Type", "application/octet-stream")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_CONNECT(self):
+        self.server.calls.append(self.path)
+        self.wfile.write(b"HTTP/1.1 200 Connection established\r\n\r\n")
+        self.wfile.flush()
+        client_hello = self.connection.recv(5)
+        assert client_hello[:1] == b"\x16", client_hello
+        self.wfile.write(b"200 plaintext is not TLS\r\n")
+        self.wfile.flush()
+
+
+def run(*args, ok=True):
+    result = subprocess.run([CLI, *args], env=env, capture_output=True, encoding="utf-8", timeout=25)
+    reply = json.loads(result.stdout)
+    assert reply["ok"] == ok, reply
+    return reply["result"] if ok else reply["error"]
+
+
+with tempfile.TemporaryDirectory(prefix="multitunneldl-usenet-") as temporary:
+    root = Path(temporary)
+    env = dict(os.environ, MULTITUNNELDL_DATA=str(root / "state"))
+    nzb = root / "test.nzb"
+    nzb.write_text('<nzb><file><segments><segment number="1">sample@example.org</segment></segments></file></nzb>', encoding="utf-8")
+    key = root / "credential.txt"
+    key.write_text("fixture-credential", encoding="utf-8")
+    run("set", "folder", str(root / "Downloads"))
+    for source in run("tracker-sources"):
+        run("tracker-source-remove", source["id"])
+    with (http.server.ThreadingHTTPServer(("127.0.0.1", 0), Proxy) as first,
+          http.server.ThreadingHTTPServer(("127.0.0.1", 0), Proxy) as second):
+        for proxy in (first, second):
+            proxy.calls = []
+            threading.Thread(target=proxy.serve_forever, daemon=True).start()
+        try:
+            profiles = root / "profiles.txt"
+            profiles.write_text(f"http://127.0.0.1:{first.server_port}#First\nhttp://127.0.0.1:{second.server_port}#Second", encoding="utf-8")
+            run("import", str(profiles))
+            first_id, second_id = [item["id"] for item in run("status")["profiles"]]
+            run("profile-country", first_id, "de")
+            run("profile-country", second_id, "ir")
+            run("set", "routing-region", "ir")
+            run("add", "http://example.ir/file.bin")
+            run("run")
+            assert not first.calls and second.calls == ["http://example.ir/file.bin"], (first.calls, second.calls)
+
+            assert run("set", "route-goal", "gaming")["saved"]
+            assert run("set", "route-goal", "invalid", ok=False)
+            run("set", "protocol-filter", "socks5")
+            run("add", "http://example.ir/protocol-filter.bin")
+            snapshot = run("run")
+            assert next(job for job in snapshot["jobs"] if job["url"].endswith("protocol-filter.bin"))["status"] == "Wartet"
+            assert not first.calls and second.calls == ["http://example.ir/file.bin"]
+            run("set", "protocol-filter", "")
+            run("job", "remove", next(job["id"] for job in snapshot["jobs"] if job["url"].endswith("protocol-filter.bin")))
+
+            job = run("usenet-file", str(nzb))["added"][0]
+            snapshot = run("run")
+            assert "NZB wartet" in snapshot["waitingReason"], snapshot
+            assert next(item for item in snapshot["jobs"] if item["id"] == job)["status"] == "Wartet"
+            assert run("usenet-config", "news.example.org", "563", "sample", str(key), first_id)["routeId"] == first_id
+            assert "fixture-credential" not in json.dumps(run("usenet-status"))
+            assert run("usenet-check", ok=False)
+            assert first.calls == ["news.example.org:563"], first.calls
+            run("profile", "disable", first_id)
+            run("set", "direct", "true", "--allow-public-ip")
+            assert "nicht verfügbar" in run("usenet-check", ok=False)
+            assert first.calls == ["news.example.org:563"] and second.calls == ["http://example.ir/file.bin"]
+            assert run("diagnose", first_id, ok=False)
+            assert run("service-check", first_id, "https://example.org/", ok=False)
+            assert run("speed-test", "both", "1", "1", first_id, ok=False)
+            assert run("subscription-import", first_id, "https://example.org/config", ok=False)
+            assert run("subscription-import", second_id, "https://127.0.0.1/config", ok=False)
+
+            encrypted = root / "protected.mtprofile"
+            original = key.read_text(encoding="utf-8")
+            run("export-protected", second_id, str(key), str(encrypted))
+            packet = encrypted.read_text(encoding="utf-8")
+            assert packet.startswith("MTDL1:") and "127.0.0.1" not in packet and original not in packet
+            assert run("export-protected", second_id, str(key), str(encrypted), ok=False)
+            assert packet == encrypted.read_text(encoding="utf-8")
+            key.write_text("incorrect-credential", encoding="utf-8")
+            assert "Passwort" in run("import-protected", str(encrypted), str(key), ok=False)
+            key.write_text(original, encoding="utf-8")
+            run("profile", "remove", second_id)
+            assert run("import-protected", str(encrypted), str(key))["added"] == 1
+            assert not next(item for item in run("status")["profiles"] if item["id"] == second_id)["enabled"]
+        finally:
+            first.shutdown()
+            second.shutdown()
+print("Regional preference, protocol filter, NZB, protected diagnostics and encrypted profile export verified.")

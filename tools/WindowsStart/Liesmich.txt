@@ -1,0 +1,9 @@
+MultiTunnelDL @VERSION@ · Windows x64 · Privates Update
+
+Schließe MultiTunnelDL einschließlich CLI, MCP und API vor dem Update. Prüfe den vorgeschlagenen Installationsordner. Bei alten Startpaketen enthält er „MultiTunnelDL starten.exe“ und „dist“, bei der Desktop-Ausgabe „Start.cmd“ und „Windows“.
+
+Zum Starten doppelklicke auf „MultiTunnelDL starten.exe“. Die Desktop-Ausgabe kann weiterhin über „Start.cmd“ gestartet werden. Die Programmdateien liegen je nach Installation in dist\Windows oder Windows. Die gebündelte .NET-Laufzeit 10.0.16 wird direkt aus dem Programmverzeichnis genutzt und mit der Anwendung aktualisiert. Der Updater benötigt Windows x64 und .NET Framework 4.8.
+
+Das Update ändert nur bekannte Programmdateien. Ersetzte Dateien liegen im angezeigten Unterordner Safety… im Installationsordner. Für eine manuelle Wiederherstellung die App beenden und den Inhalt dieses Unterordners mit der ursprünglichen Ordnerstruktur zurückkopieren. Bei einer Unterbrechung die Sicherung aufbewahren.
+
+Benutzerprofile und Einstellungen bleiben in ihrem bisherigen Datenverzeichnis. Starte die App mit demselben Windows-Benutzer und gegebenenfalls demselben MULTITUNNELDL_DATA wie bisher. Die Programmsicherung enthält keine Kopie deiner persönlichen Profile. Der Updater installiert keine Treiber und startet keine Downloads, Modelle oder Dienste.

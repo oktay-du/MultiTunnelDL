@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+ xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+ xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+ xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+ xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+ xmlns:systemai="http://schemas.microsoft.com/appx/manifest/systemai/windows10"
+ IgnorableNamespaces="uap uap5 uap10 rescap systemai">
+  <Identity Name="MultiTunnelDL.VideoScale" Publisher="CN=MultiTunnelDL" Version="0.8.33.4" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>MultiTunnelDL – Video Super Resolution</DisplayName>
+    <PublisherDisplayName>MultiTunnelDL</PublisherDisplayName>
+    <Logo>VideoScale.png</Logo>
+  </Properties>
+  <Resources><Resource Language="de-DE"/></Resources>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.26100.0" MaxVersionTested="10.0.26226.0"/>
+    <PackageDependency Name="Microsoft.WindowsAppRuntime.2" MinVersion="2.7.2.0" Publisher="CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"/>
+  </Dependencies>
+  <Applications>
+    <Application Id="VideoScale" Executable="MultiTunnelDL.VideoScale.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements AppListEntry="none" DisplayName="MultiTunnelDL – Video Super Resolution" Description="Lokale Videovorschau" BackgroundColor="transparent" Square150x150Logo="VideoScale.png" Square44x44Logo="VideoScale.png" />
+      <Extensions>
+        <uap5:Extension Category="windows.appExecutionAlias" EntryPoint="Windows.FullTrustApplication">
+          <uap5:AppExecutionAlias><uap5:ExecutionAlias Alias="MultiTunnelDL-VideoScale.exe"/></uap5:AppExecutionAlias>
+        </uap5:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust"/>
+    <systemai:Capability Name="systemAIModels"/>
+    
+  </Capabilities>
+</Package>
+
+

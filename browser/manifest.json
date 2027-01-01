@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "MultiTunnelDL Browser",
+  "version": "0.7.0",
+  "description": "Find media, magnet, torrent, NZB and file hosting links and send them to MultiTunnelDL.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA9giDWItBlAlzrDh5yyKcjsqqyTbm44FX+bnLTvUxBOsFZU7Et4GHW8ZiBIhMIQ6SmMdoBdWLNKD0t4rlB6Ks98f837lfS213kYYfwGz8VqOjyi2Zx6Q8rMyNuzOCuiIAgqu/R/uO2481I2rEt3V62sMIUhfkOJUXl9X7SXMXErltbcV+tp7pRIcgavcZ+HjsQESryCsyKosbhOmLUWKLzFhpTy1c4/Cno+TQJ+z6PB27YAvUsnpQI9T+HAQ0Jz0FcuN/2ho7iI241W6fLJWcmUX95nvFbM5pkdTDHEEDIkR8L6euaSghMZA4WA5EK4cQZOBpoYDuglN9FxQjMR1x3QIDAQAB",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "nativeMessaging",
+    "webRequest",
+    "contextMenus"
+  ],
+  "optional_permissions": ["downloads"],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html"
+  }
+}

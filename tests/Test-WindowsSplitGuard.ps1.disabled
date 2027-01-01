@@ -1,0 +1,164 @@
+param([Parameter(Mandatory)][string]$Build)
+
+$ErrorActionPreference = 'Stop'
+$directory = (Resolve-Path -LiteralPath $Build).ProviderPath
+$scope = Join-Path $directory 'MultiTunnelDL-SplitScope.exe'
+$testRoot = Join-Path ([IO.Path]::GetTempPath()) ('MultiTunnelDL-split-test-' + [Guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $testRoot | Out-Null
+$selected = Join-Path $testRoot 'Assigned.exe'
+$other = Join-Path $testRoot 'Unassigned.exe'
+Copy-Item -LiteralPath (Join-Path $directory 'MultiTunnelDL-GuardProbe.exe') -Destination $selected
+Copy-Item -LiteralPath $selected -Destination $other
+$addresses = [Net.IPAddress]::Loopback, [Net.IPAddress]::IPv6Loopback
+$listeners = [Collections.Generic.List[IDisposable]]::new()
+$guardInstalled = $false
+$relay = $null
+$relayOutput = Join-Path $testRoot 'relay-port.txt'
+$dnsBefore = Get-DnsClientServerAddress | Select-Object InterfaceIndex, AddressFamily, ServerAddresses | ConvertTo-Json -Compress
+
+function New-TestSockets {
+    $tcp = [Collections.Generic.List[Net.Sockets.Socket]]::new()
+    $udp = [Collections.Generic.List[Net.Sockets.Socket]]::new()
+    $port = 0
+    foreach ($address in $addresses) {
+        $listener = [Net.Sockets.Socket]::new($address.AddressFamily, [Net.Sockets.SocketType]::Stream, [Net.Sockets.ProtocolType]::Tcp)
+        $listeners.Add($listener)
+        $listener.ExclusiveAddressUse = $true
+        $listener.Bind([Net.IPEndPoint]::new($address, $port))
+        $listener.Listen(4)
+        $port = $listener.LocalEndPoint.Port
+        $tcp.Add($listener)
+
+        $receiver = [Net.Sockets.Socket]::new($address.AddressFamily, [Net.Sockets.SocketType]::Dgram, [Net.Sockets.ProtocolType]::Udp)
+        $listeners.Add($receiver)
+        $receiver.ExclusiveAddressUse = $true
+        $receiver.Bind([Net.IPEndPoint]::new($address, $port))
+        $udp.Add($receiver)
+    }
+    $alternate = [Net.Sockets.Socket]::new([Net.Sockets.AddressFamily]::InterNetwork,
+        [Net.Sockets.SocketType]::Stream, [Net.Sockets.ProtocolType]::Tcp)
+    $listeners.Add($alternate)
+    $alternate.ExclusiveAddressUse = $true
+    $alternate.Bind([Net.IPEndPoint]::new([Net.IPAddress]::Parse('127.0.0.2'), $port))
+    $alternate.Listen(4)
+    $tcp.Add($alternate)
+    return @{ Port = $port; Tcp = $tcp; Udp = $udp }
+}
+
+function Assert-Probe([string]$Client, [hashtable]$Endpoint, [int]$Family, [string]$Protocol, [bool]$Allowed) {
+    $familyName = @('v4', 'v6', 'v4-alt')[$Family]
+    $output = & $Client $familyName $Protocol $Endpoint.Port
+    $exitCode = $LASTEXITCODE
+    $socket = $Endpoint[$Protocol][$Family]
+    $delivered = $socket.Poll(500000, [Net.Sockets.SelectMode]::SelectRead)
+    if ($delivered -ne $Allowed -or ($Allowed -and $exitCode -ne 0)) {
+        throw "$([IO.Path]::GetFileName($Client)) $familyName $Protocol port $($Endpoint.Port) expected=$Allowed delivered=$delivered exit=$exitCode $output"
+    }
+    if ($delivered) {
+        $payload = [byte[]]::new(8)
+        if ($Protocol -eq 'tcp') {
+            $peer = $socket.Accept()
+            try {
+                $peer.ReceiveTimeout = 1000
+                $size = $peer.Receive($payload)
+                if ($size -eq 1) { $size += $peer.Receive($payload, 1, 1, [Net.Sockets.SocketFlags]::None) }
+            }
+            finally { $peer.Dispose() }
+        } else {
+            $size = $socket.Receive($payload)
+        }
+        if ($size -ne 2 -or $payload[0] -ne 77 -or $payload[1] -ne 84) { throw 'Unexpected probe payload.' }
+    }
+}
+
+try {
+    $first = New-TestSockets
+    $second = New-TestSockets
+    foreach ($family in 0, 1) {
+        foreach ($protocol in 'tcp', 'udp') {
+            Assert-Probe $selected $first $family $protocol $true
+            Assert-Probe $other $second $family $protocol $true
+        }
+    }
+    Assert-Probe $selected $first 2 tcp $true
+    $filterReport = & $scope guard on $selected $first.Port
+    if ($LASTEXITCODE -ne 0) { throw 'Could not install the test guard.' }
+    $guardInstalled = $true
+    $filterReport
+    foreach ($family in 0, 1) {
+        Assert-Probe $selected $first $family tcp $true
+        Assert-Probe $selected $second $family tcp $false
+        Assert-Probe $selected $first $family udp $false
+        Assert-Probe $other $second $family tcp $true
+        Assert-Probe $other $first $family udp $true
+    }
+    Assert-Probe $selected $first 2 tcp $false
+    Assert-Probe $other $first 2 tcp $true
+    Write-Output 'The per-EXE IPv4 and IPv6 guard kept working after its setup process exited.'
+    & $scope guard on $selected $second.Port
+    if ($LASTEXITCODE -ne 0) { throw 'Could not change the protected port.' }
+    foreach ($family in 0, 1) {
+        Assert-Probe $selected $first $family tcp $false
+        Assert-Probe $selected $second $family tcp $true
+    }
+    $relay = Start-Process -FilePath $other -ArgumentList 'listen' -WindowStyle Hidden -PassThru -RedirectStandardOutput $relayOutput
+    $ready = [Diagnostics.Stopwatch]::StartNew()
+    $relayPort = 0
+    do {
+        $relay.Refresh()
+        if ($relay.HasExited) { throw 'The test relay did not start.' }
+        Start-Sleep -Milliseconds 50
+        $line = Get-Content -LiteralPath $relayOutput -TotalCount 1
+    } until ([int]::TryParse($line, [ref]$relayPort) -or $ready.ElapsedMilliseconds -gt 5000)
+    if (!$relayPort) { throw 'The test relay did not publish its port.' }
+
+    & $scope guard on $selected $relayPort
+    if ($LASTEXITCODE -ne 0) { throw 'Could not arm the guard for the test relay.' }
+    & $scope verify-relay $selected $relay.Id $relayPort
+    if ($LASTEXITCODE -ne 0) { throw 'The listener ownership check did not recognize the relay.' }
+    $invalid = Start-Process -FilePath $scope -ArgumentList 'verify-relay', ('"' + $selected + '"'),
+        $PID, $relayPort -WindowStyle Hidden -Wait -PassThru
+    if ($invalid.ExitCode -ne 1) { throw 'The listener ownership check accepted the wrong process.' }
+    foreach ($family in 'v4', 'v6') {
+        & $selected $family tcp $relayPort
+        if ($LASTEXITCODE -ne 0) { throw "The assigned executable could not reach the $family relay." }
+    }
+
+    $relay.Kill()
+    if (!$relay.WaitForExit(3000)) { throw 'Could not stop the test relay.' }
+    & $scope guard check $selected $relayPort
+    if ($LASTEXITCODE -ne 0) { throw 'The persistent guard did not survive the relay crash.' }
+    foreach ($family in 0, 1) {
+        Assert-Probe $selected $first $family tcp $false
+        Assert-Probe $selected $first $family udp $false
+        Assert-Probe $other $first $family tcp $true
+    }
+    Write-Output 'After terminating the relay process, both families stayed blocked for the selected EXE.'
+
+    & $scope guard off $selected
+    if ($LASTEXITCODE -ne 0) { throw 'Could not remove the test guard.' }
+    $guardInstalled = $false
+    foreach ($family in 0, 1) {
+        Assert-Probe $selected $first $family tcp $true
+        Assert-Probe $selected $first $family udp $true
+    }
+    Assert-Probe $selected $first 2 tcp $true
+    Write-Output 'Both application copies returned to their original behaviour after removing the guard.'
+    $dnsAfter = Get-DnsClientServerAddress | Select-Object InterfaceIndex, AddressFamily, ServerAddresses | ConvertTo-Json -Compress
+    if ($dnsBefore -cne $dnsAfter) { throw 'Unexpected change to the Windows DNS settings.' }
+    Write-Output 'The Windows DNS server settings stayed the same.'
+}
+finally {
+    if ($guardInstalled) {
+        & $scope guard off $selected
+        if ($LASTEXITCODE -ne 0) { Write-Error "Could not remove the test guard for $selected." -ErrorAction Continue }
+    }
+    if ($relay) {
+        $relay.Refresh()
+        if (!$relay.HasExited) { $relay.Kill(); $relay.WaitForExit(3000) | Out-Null }
+        $relay.Dispose()
+    }
+    foreach ($listener in $listeners) { $listener.Dispose() }
+    Remove-Item -LiteralPath $selected, $other, $relayOutput -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $testRoot -ErrorAction SilentlyContinue
+}

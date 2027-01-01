@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>MultiTunnelDL.FixtureCli</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <UseAppHost>false</UseAppHost>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Do not link the production CLI, engine, IPC listener or network backends. -->
+    <Compile Include="Inactive.cs" />
+  </ItemGroup>
+</Project>

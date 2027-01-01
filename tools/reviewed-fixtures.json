@@ -1,0 +1,76 @@
+{
+  "tests/DownloadIntake/ContentIdentityOfflineChecks.cs": [
+    "ec7b34d3020d9f6a43be003b1eea6a231c0433b72b451f2b519c23b1f06487a2"
+  ],
+  "tests/DownloadIntake/ContentMetadataOfflineChecks.cs": [
+    "a61b614c573d814a4b523f2d4b4de2acd0584de0756201a88152502d854d5ad1"
+  ],
+  "tests/DownloadIntake/DesktopAccess.fixture.cs": [
+    "06b20f699501bbf2063711a04da7bee78dc226d8728ea802e22679abf7bf8caa"
+  ],
+  "tests/DownloadIntake/DesktopSandbox.fixture.ps1": [
+    "954ba6f89c762a3ddd29767bdaa131b4549f89f1f389962971b46482e9552400"
+  ],
+  "tests/DownloadIntake/ExternalNzbOfflineChecks.cs": [
+    "2a106012786864fd44adeb9a28203a4be2b930986ad72240e3441fddf795d5cd",
+    "ce02352514bafe063bc0d5d2ce592b3c3c52f09bc3b5bff55b52fac47038251a"
+  ],
+  "tests/DownloadIntake/FeatureBatchChecks.cs": [
+    "25e6c3f0ba4b7d0b2c0638c4e3652f694d62b58140a3db0c7d6560b41710e081",
+    "4440d3fa50a05156d6909f9bbf41b22cf9dab5593062bda4e531c03cdd1ed80c"
+  ],
+  "tests/DownloadIntake/LinkCollectorOfflineChecks.cs": [
+    "093866188144b0216fb125431572e8ac2df8980dfeeb6ebeb3d9f3987d1e4c1d",
+    "a5f13b117eb008c43765f646cdb02c01fd3f5535212cfcbacd31d9401d55c06c"
+  ],
+  "tests/DownloadIntake/LocalTaskApiChecks.cs": [
+    "eb97014af89f6904fac5f11135b6a1435832aac53c1d59cc251ac28df076bc6c"
+  ],
+  "tests/DownloadIntake/ManagedArchiveChecks.cs": [
+    "029020bbed0859ba54d37dd222fe21a671f700bf63ce90e15f462da13e42739d",
+    "39c9312f0dad615cf3e69efa11a9552f4011e9f3371ac256da68059136bd0087",
+    "4814f8fb23ac8c16c6f9e9a1f7c2600151174a5ff9417fea1d1bec8cfe277b42",
+    "ad772ea0b1b0070173114a816a0023a4d3d14c764aaeb5d63c5137947e49c635",
+    "f53bf1abe6d71722b6c5f1ac8adfb20a9c2061dafaaf3c026b257ae1719d280a"
+  ],
+  "tests/DownloadIntake/NpvsChecks.cs": [
+    "86166da1b166e8a24e0a871d4a6014abaab45414991da7c41f306b4587bcfc1e"
+  ],
+  "tests/DownloadIntake/NzbFeedChecks.cs": [
+    "d5229a0ec6dc53072f0a87531093ba95f8cea54fb186c01355466fcfd333ffdd"
+  ],
+  "tests/DownloadIntake/NzbLoopbackOfflineChecks.cs": [
+    "6bdbdfc7b336873155933f7cd9e1cf089a080744109b07fcb86cb5dc50f33338"
+  ],
+  "tests/DownloadIntake/Plan16Checks.cs": [
+    "ec7b34d3020d9f6a43be003b1eea6a231c0433b72b451f2b519c23b1f06487a2"
+  ],
+  "tests/DownloadIntake/PlaylistChecks.cs": [
+    "420ba22b197231a61a48f644d5787dd902e9c576dea2eb3365ad7fac33340c71",
+    "7592b3e8ccdc1b5c316f0833344bb3c6c538ccfbb736f7ba1ecec687a0dd5665"
+  ],
+  "tests/DownloadIntake/ProfileFidoChecks.cs": [
+    "2ec7d830ee2a8910d3f60dd7f7f8c325e6332915609fe29284fe7f5451b0ff1c"
+  ],
+  "tests/DownloadIntake/Rar5SplitChecks.cs": [
+    "0149bb2269978dd6167623ee04b0065f31de5eec4e24364ddf7f0c2b1ec777f9",
+    "b55443099a25635a9698e86352acb45e777b147767ea518f419079825bddeb73"
+  ],
+  "tests/DownloadIntake/SearchWorkflowOfflineChecks.cs": [
+    "c545d3be7d826d6634ed0cd637a78e201cb947928529bc126dcdccda7b3d676e"
+  ],
+  "tests/DownloadIntake/TorrentPluginChecks.cs": [
+    "cea53466c4c2b948a7720ee0aaace44c52d98003be5112e3f61af77deb211706",
+    "ec25b8fa54a9d7a878a86e6f38233af24d5d27d184b396136d6d7f0251d33c19"
+  ],
+  "tests/DownloadIntake/TorrentSelectionChecks.cs": [
+    "00395bff9daee8ac527e1e997434d30278f237ec1da5daee82d98d39f11724be"
+  ],
+  "tests/DownloadIntake/UsenetPar2Checks.Lab.cs": [
+    "eaf115cd7f8980d97cd526a61215742b942b8a95818097d29a8ed6afb4a6700e",
+    "efb99c524af4c6c1d50b6620a952f8752108aa59dae8c3806af2928d8457e361"
+  ],
+  "tools/control_smoke.py": [
+    "2feb665e1089fc606f04b8c4e68b44394f07766c3d40ae0541395262253a0e03"
+  ]
+}

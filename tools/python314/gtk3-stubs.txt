@@ -1,0 +1,2 @@
+pygobject-stubs==2.20.0 \
+    --hash=sha256:fd61ebf27a893e3b162e0dfb84d80de92ef33f8fdf144298e178239934bce8df

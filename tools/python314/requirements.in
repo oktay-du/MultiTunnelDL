@@ -1,0 +1,8 @@
+cryptography>=42
+psutil>=6
+PyYAML>=6
+coverage>=7.11
+ruff
+mypy
+types-psutil
+types-PyYAML

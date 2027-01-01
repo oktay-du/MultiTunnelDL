@@ -1,0 +1,115 @@
+[CmdletBinding(DefaultParameterSetName = 'DotNet')]
+param(
+    [Parameter(Mandatory)][string]$Build,
+    [Parameter(Mandatory)][string]$SignedDriver,
+    [Parameter(Mandatory, ParameterSetName = 'DotNet')][string]$DotNet,
+    [Parameter(Mandatory, ParameterSetName = 'DotNet')][string]$TestAssembly,
+    [Parameter(Mandatory, ParameterSetName = 'SelfContained')][string]$TestExecutable
+)
+
+$ErrorActionPreference = 'Stop'
+$directory = (Resolve-Path -LiteralPath $Build).ProviderPath
+$sourceDriver = (Resolve-Path -LiteralPath $SignedDriver).ProviderPath
+$relayArguments = @()
+if ($PSCmdlet.ParameterSetName -eq 'SelfContained') {
+    $runner = (Resolve-Path -LiteralPath $TestExecutable).ProviderPath
+} else {
+    $runner = (Resolve-Path -LiteralPath $DotNet).ProviderPath
+    $relayArguments += '"' + (Resolve-Path -LiteralPath $TestAssembly).ProviderPath + '"'
+}
+$scope = Join-Path $directory 'MultiTunnelDL-SplitScope.exe'
+$service = 'MtdlSplitLab' + [Guid]::NewGuid().ToString('N')
+$sandbox = Join-Path ([IO.Path]::GetTempPath()) $service
+New-Item -ItemType Directory -Path $sandbox | Out-Null
+$selected = Join-Path $sandbox 'Assigned.exe'
+$driver = Join-Path $sandbox 'MultiTunnelDL-Split.sys'
+$readyFile = Join-Path $sandbox 'relay-port.txt'
+$owned = $false
+$loaded = $false
+$guard = $false
+$relay = $null
+$controller = $null
+
+function Wait-ForPort([Diagnostics.Process]$Process) {
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        if ($Process.HasExited) { throw 'The fixture relay exited before publishing its port.' }
+        Start-Sleep -Milliseconds 50
+        $port = 0
+        if ((Test-Path -LiteralPath $readyFile) -and
+            [int]::TryParse((Get-Content -LiteralPath $readyFile -TotalCount 1), [ref]$port)) { return $port }
+    } while ($timer.ElapsedMilliseconds -lt 10000)
+    throw 'The fixture relay did not publish its port.'
+}
+
+function Test-KernelProbe([string]$Family, [bool]$Expected) {
+    $process = Start-Process -FilePath $selected -ArgumentList "$Family-kernel", 'tcp', '30444' -WindowStyle Hidden -PassThru
+    try {
+        if (!$process.WaitForExit(5000)) { throw "$Family kernel probe did not terminate." }
+        if (($process.ExitCode -eq 0) -ne $Expected) {
+            throw "$Family kernel probe expected an echo=$Expected and exited with $($process.ExitCode)."
+        }
+    }
+    finally {
+        if (!$process.HasExited) { $process.Kill(); $process.WaitForExit(3000) | Out-Null }
+        $process.Dispose()
+    }
+}
+
+try {
+    Copy-Item -LiteralPath $sourceDriver -Destination $driver
+    Copy-Item -LiteralPath (Join-Path $directory 'MultiTunnelDL-GuardProbe.exe') -Destination $selected
+    & sc.exe create $service 'type=' 'kernel' 'start=' 'demand' 'binPath=' $driver
+    $code = $LASTEXITCODE
+    if ($code -ne 0) { throw "Cannot create the lab driver service (Windows error $code)." }
+    $owned = $true
+    & sc.exe start $service
+    $code = $LASTEXITCODE
+    if ($code -ne 0) { throw "Cannot load the lab driver (Windows error $code)." }
+    $loaded = $true
+
+    $relayArguments += '--app-wfp-kernel-relay', ('"' + $readyFile + '"')
+    $relay = Start-Process -FilePath $runner -ArgumentList $relayArguments -WindowStyle Hidden -PassThru
+    $port = Wait-ForPort $relay
+    & $scope guard on $selected $port
+    $guard = $LASTEXITCODE -eq 0
+    if (!$guard) { throw 'Cannot arm the guard for the kernel fixture.' }
+    & $scope verify-relay $selected $relay.Id $port
+    if ($LASTEXITCODE -ne 0) { throw 'The lab relay does not own both listeners.' }
+
+    $info = [Diagnostics.ProcessStartInfo]::new($scope, "run `"$selected`" $($relay.Id) $port")
+    $info.UseShellExecute = $false
+    $info.RedirectStandardInput = $true
+    $info.RedirectStandardOutput = $true
+    $info.CreateNoWindow = $true
+    $controller = [Diagnostics.Process]::Start($info)
+    $line = $controller.StandardOutput.ReadLineAsync()
+    if (!$line.Wait(5000) -or $line.Result -ne 'ready') { throw 'The driver did not register the test callouts.' }
+    foreach ($family in 'v4', 'v6') { Test-KernelProbe $family $true }
+    Write-Output 'Both real WFP redirects reached the local echo fixture with the original IPv4 or IPv6 destination.'
+
+    $relay.Kill()
+    if (!$relay.WaitForExit(3000)) { throw 'The fixture relay did not stop.' }
+    foreach ($family in 'v4', 'v6') { Test-KernelProbe $family $false }
+    $controller.Kill()
+    if (!$controller.WaitForExit(3000)) { throw 'The fixture controller did not stop.' }
+    & $scope guard check $selected $port
+    if ($LASTEXITCODE -ne 0) { throw 'The app guard did not survive termination of both processes.' }
+    foreach ($family in 'v4', 'v6') { Test-KernelProbe $family $false }
+    Write-Output 'Both address families lost connectivity after relay and controller termination.'
+}
+finally {
+    foreach ($process in $controller, $relay) {
+        if (!$process) { continue }
+        if (!$process.HasExited) { $process.Kill(); $process.WaitForExit(3000) | Out-Null }
+        $process.Dispose()
+    }
+    if ($guard) {
+        & $scope guard off $selected
+        if ($LASTEXITCODE -ne 0) { Write-Error "Could not remove the test guard for $selected." -ErrorAction Continue }
+    }
+    if ($loaded) { & sc.exe stop $service }
+    if ($owned) { & sc.exe delete $service }
+    Remove-Item -LiteralPath $selected, $driver, $readyFile -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $sandbox -ErrorAction SilentlyContinue
+}

@@ -1,0 +1,2000 @@
+using MultiTunnelDL.Core;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Text.Json;
+using System.IO.Compression;
+
+if (args is ["--ed2k-bootstrap-files", var serverMet, var nodesDat])
+{
+    var servers = await Engine.ReadEd2kServers(serverMet);
+    var nodes = await Engine.ReadEd2kKadNodes(nodesDat);
+    Console.WriteLine($"Parsed {servers.Length} public eD2k servers and {nodes.Length} public Kad2 bootstrap nodes.");
+    return;
+}
+
+if (args is ["--telegram-captures-only"])
+{
+    var now = DateTimeOffset.Parse("2026-12-10T14:00:00Z");
+    var html = """
+        <div data-post="Lent_Gc/9">
+        <div class="tgme_widget_message_forwarded_from">Forwarded from another channel</div>
+        <div class="tgme_widget_message_text">
+        A VPN profile<br>client<br>remote vpn.example 1194<br>&lt;ca&gt;<br>certificate<br>&lt;/ca&gt;
+        <blockquote expandable><b>[Interface]</b><br>PrivateKey = fixture<br><br>[Peer]<br>Endpoint = vpn.example:51820</blockquote>
+        <a href="https://raw.githubusercontent.com/example/vpn/main/profiles.npvs">profiles.npvs</a>
+        </div>
+        <div class="tgme_widget_message_text js-message_reply_text"><code>NPVT1:fixture,data,end</code></div>
+        <div class="tgme_widget_message_document_title">Profiles <i class="emoji"><b>🇩🇪</b></i>.ovpn</div>
+        <div class="tgme_widget_message_document_title">Published.txt</div>
+        <time datetime="2026-12-10T13:00:00Z"></time>
+        </div>
+        """;
+    var channel = Engine.TelegramChannels.Single(source => source.Handle == "Lent_Gc");
+    var (items, _, _) = Engine.ParseTelegramChannelPage(html, channel.Handle, now.AddHours(-48), now);
+    if (items.Length != 6 ||
+        !items.Any(item => item.Name == "OpenVPN.ovpn" && item.Data == "client\nremote vpn.example 1194\n<ca>\ncertificate\n</ca>") ||
+        !items.Any(item => item.Name == "WireGuard.conf" && item.Data?.Contains("\n\n[Peer]\n") == true) ||
+        !items.Any(item => item.Name == "NPV.npvt" && item.Data == "NPVT1:fixture,data,end") ||
+        !items.Any(item => item.Name == "Profiles 🇩🇪.ovpn" && item.Kind == "Telegram-Anhang") ||
+        !items.Any(item => item.Name == "Published.txt" && item.Kind == "Telegram-Anhang") ||
+        !items.Any(item => item.Name == "profiles.npvs" && item.DirectUrl is not null))
+        throw new InvalidOperationException("Telegram capture fixture did not return all six configurations and attachments.");
+    Console.WriteLine("Telegram capture checks passed.");
+    return;
+}
+
+if (args is ["--telegram-lent-public-page"])
+{
+    using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+    var channel = Engine.TelegramChannels.Single(source => source.Handle == "Lent_Gc");
+    var html = await client.GetStringAsync(channel.Address);
+    var now = DateTimeOffset.UtcNow;
+    var (items, oldest, _) = Engine.ParseTelegramChannelPage(html, channel.Handle, now.AddHours(-48), now);
+    if (oldest == DateTimeOffset.MaxValue) throw new InvalidOperationException("No dated public Telegram posts found.");
+    var attachments = items.Where(item => item.Kind == "Telegram-Anhang").ToArray();
+    Console.WriteLine($"Lent_Gc: {attachments.Count(item => Path.GetExtension(item.Name) == ".ovpn")} OpenVPN attachments, " +
+        $"{attachments.Count(item => Path.GetExtension(item.Name) == ".txt")} text attachments, " +
+        $"{items.Length - attachments.Length} inline or directly linked captures.");
+    return;
+}
+
+if (args is ["--app-wfp-relay-only"])
+{
+    await WfpAppRelayChecks.Run();
+    return;
+}
+
+if (args is ["--app-wfp-kernel-relay", var relayReady])
+{
+    await WfpAppRelayChecks.RunKernelFixture(relayReady);
+    return;
+}
+
+if (args is ["--byedpi-only", var byeDpiExecutable])
+{
+    await ByeDpiChecks.Run(Path.GetFullPath(byeDpiExecutable));
+    return;
+}
+
+if (args is ["--windows-process-dns-probe", var dnsState])
+{
+    await WindowsApplicationDnsLab.Probe(dnsState);
+    return;
+}
+
+if (args is ["--windows-process-dns-udp-lab"])
+{
+    await WindowsApplicationDnsLab.ProbeUdp();
+    return;
+}
+
+if (args is ["--app-tun-network-probe", var protocol, var address, var port, var expected])
+{
+    await AppTunnelKernelLab.Probe(protocol, IPAddress.Parse(address), int.Parse(port), expected);
+    return;
+}
+
+if (args is ["--app-tun-udp-hold", var localPort])
+{
+    await AppTunnelKernelLab.HoldSharedUdpPort(ushort.Parse(localPort));
+    return;
+}
+
+if (args is ["--hls-live-mux-memory-only", var liveMuxFolder, var liveFfmpeg, var liveFfprobe])
+{
+    await HlsLiveRenditionOfflineChecks.Run(liveMuxFolder, liveFfmpeg, liveFfprobe);
+    return;
+}
+
+if (args is ["--ffmpeg-mux-memory-only", var muxFixtureFolder, var localFfmpeg, var localFfprobe])
+{
+    await FfmpegMuxOfflineChecks.Run(muxFixtureFolder, localFfmpeg, localFfprobe);
+    return;
+}
+
+if (args is ["--media-and-handoffs-memory-only", var mediaFixtureFolder, var mediaSuite])
+{
+    await MediaAndHandoffsMemoryChecks.Run(mediaFixtureFolder, mediaSuite);
+    return;
+}
+
+if (args is ["--local-regression-only", var regressionFolder, var regressionCase])
+{
+    await LocalRegressionChecks.Run(regressionFolder, regressionCase);
+    return;
+}
+
+if (args is ["--legacy-adapters-memory-only", var legacyAdapterFolder, var legacySuite])
+{
+    await LegacyAdaptersMemoryChecks.Run(legacyAdapterFolder, legacySuite);
+    return;
+}
+
+if (args is ["--biglybt-active-profile-offline-only", var biglyBtFixtureFolder, var biglyBtProfilePath])
+{
+    await InstalledBiglyBtProfileChecks.Run(biglyBtFixtureFolder, biglyBtProfilePath);
+    return;
+}
+
+if (args is ["--i2p-seed-receipts-memory-only", var i2pSeedReceiptFolder])
+{
+    await I2pSeedFixtureChecks.RunSeedReceiptLifecycle(i2pSeedReceiptFolder);
+    return;
+}
+
+if (args is ["--i2p-tracker-stop-memory-only", var i2pTrackerStopFolder])
+{
+    await I2pSeedFixtureChecks.RunTrackerRetryAfter(i2pTrackerStopFolder);
+    return;
+}
+
+if (args is ["--i2p-peer-attempts-memory-only", var i2pPeerAttemptFolder])
+{
+    await I2pPeerAttemptOfflineChecks.Run(i2pPeerAttemptFolder);
+    return;
+}
+
+if (args is ["--biglybt-templates-memory-only", var biglyBtTemplatesFolder])
+{
+    await BiglyBtTemplateOfflineChecks.Run(biglyBtTemplatesFolder);
+    return;
+}
+
+if (args is ["--legacy-transfers-memory-only", var legacyTransferFolder])
+{
+    await LegacyTransfersMemoryChecks.Run(legacyTransferFolder);
+    return;
+}
+
+if (args is ["--extension-package-memory-only", var extensionFixtureFolder])
+{
+    await ExtensionPackageOfflineChecks.Run(extensionFixtureFolder);
+    return;
+}
+
+if (args is ["--search-workflow-memory-only", var searchWorkflowFolder])
+{
+    await SearchWorkflowOfflineChecks.Run(searchWorkflowFolder);
+    return;
+}
+
+if (args is ["--browser-capture-memory-only", var captureFixtureFolder])
+{
+    await LinkCollectorOfflineChecks.RunBrowserCapture(captureFixtureFolder);
+    return;
+}
+
+if (args is ["--nzb-rules-and-archive-memory-only", var archiveFixtureFolder])
+{
+    await UsenetPar2Checks.CheckRulesAndArchivesOffline(archiveFixtureFolder);
+    return;
+}
+
+if (args is ["--usenet-fill-memory-only", var fillFixtureFolder])
+{
+    await UsenetPar2Checks.CheckNamedFillOffline(fillFixtureFolder);
+    return;
+}
+
+if (args is ["--nzb-indexer-search-memory-only", var indexerSearchFixtureFolder])
+{
+    await NzbIndexerSearchOfflineChecks.Run(indexerSearchFixtureFolder);
+    return;
+}
+
+if (args is ["--external-nzb-handoff-memory-only", var externalNzbFixtureFolder])
+{
+    await ExternalNzbOfflineChecks.Run(externalNzbFixtureFolder);
+    return;
+}
+
+if (args is ["--torrent-multipath-memory-only", var torrentFixtureFolder])
+{
+    await TorrentMultipathOfflineChecks.Run(torrentFixtureFolder);
+    return;
+}
+
+if (args is ["--app-gateway-revocation-memory-only"])
+{
+    await AppGatewayOfflineChecks.Run();
+    return;
+}
+
+if (args is ["--adaptive-routing-memory-only", var adaptiveFixtureFolder])
+{
+    await AdaptiveRoutingOfflineChecks.Run(adaptiveFixtureFolder);
+    return;
+}
+
+if (args is ["--ftps-passive-memory-only", var ftpsFixtureFolder])
+{
+    await FtpPassiveOfflineChecks.Run(ftpsFixtureFolder);
+    return;
+}
+
+if (args is ["--nzb-indexer-review-offline-only", var nzbFixtureFolder])
+{
+    await NzbLoopbackOfflineChecks.Run(nzbFixtureFolder);
+    return;
+}
+
+if (args is ["--rar5-split-offline-only", var winRar, var archiveFolder, var extractFolder])
+{
+    await Rar5SplitChecks.Run(winRar, archiveFolder, extractFolder);
+    return;
+}
+
+if (args is ["--adapter-policy-only"])
+{
+    OfflinePolicies.VerifyAdapterPolicy();
+    Console.WriteLine("Host VPN policy checks passed.");
+    return;
+}
+
+if (args is ["--adapter-ip-family-only"])
+{
+    AdapterIpFamilyChecks.Run();
+    return;
+}
+
+if (args is ["--usenet-article-probe-only"])
+{
+    await UsenetPar2Checks.CheckArticleProbe();
+    return;
+}
+
+if (args is ["--torrent-client-workflows-only"])
+{
+    await TorrentClientWorkflowChecks.Run();
+    return;
+}
+
+var directory = Path.Combine(Path.GetTempPath(), "multitunneldl-intake-" + Guid.NewGuid().ToString("N"));
+Environment.SetEnvironmentVariable("MULTITUNNELDL_DATA", directory);
+Directory.CreateDirectory(directory);
+try
+{
+    if (args is ["--tunnel-start-policy-only"])
+    {
+        await TunnelStartPolicyChecks.Run();
+        return;
+    }
+
+    if (args is ["--feature-tail-only"])
+    {
+        await FeatureBatchChecks.RunAfterArchives(directory);
+        return;
+    }
+
+    if (args is ["--delivery-offline-only"])
+    {
+        await DeliveryChecks.Run(directory);
+        return;
+    }
+
+    if (args is ["--irc-offline-only"])
+    {
+        await IrcChecks.Run();
+        return;
+    }
+
+    if (args is ["--opennap-offline-only"])
+    {
+        await OpenNapChecks.Run(directory);
+        return;
+    }
+
+    if (args is ["--nostalgia-offline-only"])
+    {
+        await NostalgiaChecks.Run(directory);
+        return;
+    }
+    if (args is ["--link-upload-fixtures-only"])
+    {
+        await FeatureBatchChecks.RunLinkAndUploadFixtures(directory);
+        return;
+    }
+    if (args is ["--feature-batch-only"])
+    {
+        await FeatureBatchChecks.Run(directory);
+        return;
+    }
+    if (args is ["--nzb-indexer-review-only"])
+    {
+        await UsenetPar2Checks.RunIndexerReview();
+        return;
+    }
+    if (args is ["--nzb-archive-fixtures-only"])
+    {
+        await UsenetPar2Checks.Run(directory);
+        await ArchiveChecks.Run(directory);
+        await UsenetPar2Checks.CheckAutomaticExtraction(directory);
+        return;
+    }
+    if (args is ["--media-library-fixtures-only"])
+    {
+        await ContentCategoryChecks.Run(directory);
+        return;
+    }
+    if (args is ["--youtube-intake-only"])
+    {
+        await YouTubeIntakeChecks.Run(directory);
+        return;
+    }
+    if (args is ["--ftps-offline-only"])
+    {
+        await FtpChecks.Run();
+        return;
+    }
+    if (args is ["--task-api-offline-only"])
+    {
+        await LocalTaskApiChecks.Run();
+        return;
+    }
+    if (args is ["--loopback-http-only"] or ["--loopback-http-only", "--ipv6"])
+    {
+        Environment.ExitCode = await LoopbackHttpChecks.Run(ipv6: args.Length == 2);
+        return;
+    }
+    if (args is ["--task-api-loopback-only"])
+    {
+        Environment.ExitCode = await LocalTaskApiChecks.RunLoopback(directory);
+        return;
+    }
+    if (args is ["--ed2k-sharing-only"])
+    {
+        await Ed2kSharingChecks.Run(directory);
+        return;
+    }
+    if (args is ["--ed2k-file-only"])
+    {
+        await Ed2kFileChecks.Run(directory);
+        return;
+    }
+    if (args is ["--links-offline-only"])
+    {
+        await LinkCollectorOfflineChecks.Run(directory);
+        return;
+    }
+    if (args is ["--gopeed-runtime-offline-only"])
+    {
+        await CheckGopeedResolver(directory);
+        Console.WriteLine("Offline plugin execution, URL parameters, settings, persistence and scoped request simulation passed.");
+        return;
+    }
+    if (args is ["--biglybt-java-offline-only", var java])
+    {
+        await BiglyBtJavaChecks.Run(directory, java);
+        return;
+    }
+    if (args is ["--dash-offline-only"])
+    {
+        await DashChecks.Run(directory);
+        return;
+    }
+    if (args is ["--hls-segment-fixtures-only"])
+    {
+        await FeatureBatchChecks.RunHlsSegmentFixtures(directory);
+        Console.WriteLine("HLS segment validation, live recording and recovery passed using synthetic HTTP responses.");
+        return;
+    }
+    if (args is ["--hls-mux-offline-only", var ffmpeg])
+    {
+        await HlsMuxChecks.Run(directory, ffmpeg);
+        return;
+    }
+    if (args is ["--utp-offline-only"])
+    {
+        await UtpOfflineChecks.Run();
+        return;
+    }
+    if (args is ["--gnutella-offline-only"])
+    {
+        await GnutellaOfflineChecks.Run(directory);
+        return;
+    }
+    if (args is ["--i2p-seed-fixture-only"])
+    {
+        await I2pSeedFixtureChecks.Run(directory);
+        return;
+    }
+    if (args is ["--i2p-sam-fixture-only"])
+    {
+        await I2pSamFixtureChecks.Run();
+        return;
+    }
+    if (args is ["--legacy-overlay-offline-only"])
+    {
+        LegacyOverlayChecks.Run();
+        await LegacyOverlayChecks.AzureusExchange();
+        await LegacyOverlayChecks.BiglyBtChatExchange();
+        Console.WriteLine("Azureus, I2P, BiglyBT chat and swarm protocol fixtures passed.");
+        return;
+    }
+    if (args is ["--biglybt-profile-offline-only"])
+    {
+        await BiglyBtProfileChecks.Run(directory);
+        Console.WriteLine("Vuze and BiglyBT profile import fixtures passed.");
+        return;
+    }
+    if (args is ["--fasttrack-offline-only"])
+    {
+        FastTrackLinkChecks.Run();
+        await FastTrackDatChecks.Run(directory);
+        await FastTrackWireChecks.Run(directory);
+        Console.WriteLine("FastTrack imports and protocol fixtures passed.");
+        return;
+    }
+    if (args is ["--ares-offline-only"])
+    {
+        AresLinkChecks.Run();
+        FastTrackLinkChecks.Run();
+        await FastTrackDatChecks.Run(directory);
+        await AresNativeChecks.Run(directory);
+        Console.WriteLine("Ares links, search, downloads, and protected route selection passed their offline fixtures.");
+        return;
+    }
+    if (args is ["--mojito-offline-only"])
+    {
+        await MojitoOfflineChecks.Run();
+        return;
+    }
+    if (args is ["--ed2k-transfer-offline-only"])
+    {
+        await Ed2kTransferChecks.Run(directory);
+        return;
+    }
+    if (args is ["--qbit-package-offline-only"])
+    {
+        await QbitPackageChecks.Run(directory);
+        return;
+    }
+    if (args is ["--domain-filters-only"])
+    {
+        await DomainFilterChecks.Run(directory);
+        Console.WriteLine("Domain filter policy and HTTP route checks passed.");
+        return;
+    }
+    if (args is ["--windows-process-dns-lab", var dnsCore])
+    {
+        await WindowsApplicationDnsLab.Run(directory, Path.GetFullPath(dnsCore));
+        return;
+    }
+    if (args is ["--app-tun-kernel-lab" or "--app-tun-forward-lab", _] or ["--app-tun-forward-lab", _, _])
+    {
+        await AppTunnelKernelLab.Run(directory, Path.GetFullPath(args[1]), verifyForwarding: args[0] == "--app-tun-forward-lab",
+            alternateExecutable: args.Length == 3 ? Path.GetFullPath(args[2]) : null);
+        Console.WriteLine("The test EXE was blocked by Windows for both address families after sing-box was killed.");
+        return;
+    }
+    if (args is ["--app-socks-dns-lab"])
+    {
+        await AppTunnelKernelLab.VerifyRemoteSocksDns();
+        Console.WriteLine("curl handed an unresolved hostname to its assigned SOCKS5 gateway, then failed when that route went down.");
+        return;
+    }
+    if (args is ["--torrent-multipath-only"])
+    {
+        await TorrentMultipathChecks.Run(directory);
+        Console.WriteLine("Concurrent piece assignments and verified SOCKS5 BIND upload passed.");
+        return;
+    }
+    if (args is ["--npvs-only"])
+    {
+        await NpvsChecks.Run(directory);
+        Console.WriteLine("NPVS passphrase authentication, tamper detection, locked policy and file import checks passed.");
+        return;
+    }
+    if (args is ["--adaptive-routing-only"])
+    {
+        await AdaptiveRoutingChecks.Run(directory);
+        Console.WriteLine("Adaptive IP retry, rolling quota, reserve-only fallback and persisted evidence passed.");
+        return;
+    }
+    if (args is ["--adaptive-capacity-only"])
+    {
+        await AdaptiveRoutingChecks.CheckCapacity(directory);
+        Console.WriteLine("Five active downloads, timed-out sixth request, live retry and persisted parallel limit passed.");
+        return;
+    }
+    if (args is ["--routing-safety-only"])
+    {
+        OfflinePolicies.VerifyAdapterPolicy();
+        await CheckRoutingSafety();
+        Console.WriteLine("Independent app and job routes, safe defaults and explicit Windows underlay checks passed.");
+        return;
+    }
+    if (args is ["--app-tun-config-only", var singBox])
+    {
+        await CheckWindowsTunConfiguration(directory, Path.GetFullPath(singBox));
+        Console.WriteLine("sing-box accepted the IPv4/IPv6 TUN preview with separate app routes and DNS rejection.");
+        return;
+    }
+    if (args is ["--app-protocol-tcp-lab", var protocolCore])
+    {
+        await AppProtocolTcpChecks.Run(directory, Path.GetFullPath(protocolCore));
+        return;
+    }
+    if (args is ["--app-masque-tcp-lab", var masqueCore])
+    {
+        await AppProtocolTcpChecks.RunMasque(directory, Path.GetFullPath(masqueCore));
+        return;
+    }
+    if (args is ["--amneziawg-loopback-only", var awgFixture, var coreTools])
+    {
+        await SocksDatagramChecks.CheckAmneziaWg(Path.GetFullPath(awgFixture), Path.GetFullPath(coreTools));
+        return;
+    }
+    if (args is ["--torrent-workflows-only"])
+    {
+        await TorrentWorkflowChecks.Run(directory);
+        Console.WriteLine("Torrent creation, tracker statistics and search preferences passed.");
+        return;
+    }
+    if (args is ["--torrent-selection-only"])
+    {
+        await TorrentSelectionChecks.Run(directory);
+        return;
+    }
+    if (args is ["--torrent-udp-selection-only"])
+    {
+        await TorrentSelectionChecks.Run(directory, udpTracker: true);
+        return;
+    }
+    if (args is ["--torrent-socks-pex-only"])
+    {
+        await TorrentSelectionChecks.RunPeerExchange(directory, socks: true);
+        return;
+    }
+    if (args is ["--torrent-webseed-only"])
+    {
+        await TorrentSelectionChecks.RunWebSeeds(directory);
+        return;
+    }
+    if (args is ["--torrent-pex-only"])
+    {
+        await TorrentSelectionChecks.RunPeerExchange(directory);
+        return;
+    }
+    if (args is ["--shell-formats-only"])
+    {
+        await ShellFormatChecks.Run(directory);
+        Console.WriteLine("Shell input, BTSearch, Metalink, DLC and compressed NZB checks passed.");
+        return;
+    }
+    if (args is ["--ubuntu-tracker-handoff", var torrent, var pieces])
+    {
+        await TorrentSelectionChecks.RunUbuntuHandoff(directory, torrent, pieces);
+        return;
+    }
+    if (args is ["--plugins-only"])
+    {
+        await TorrentPluginChecks.Run();
+        var wiki = Engine.ParseQbitWiki("""
+            == Plugins for Public Sites ==
+            |-
+            | [[https://img.example.org/icon.png]] [http://site.example.org/ Public Example]
+            | [https://github.com/example Author]
+            | 1.2
+            | 03/Feb<br>2026
+            |
+            | Python 3
+            == Plugins for Private Sites ==
+            |-
+            | [https://private.example.org/ Private Example]
+            | Example
+            | 1
+            | 04/Feb
+            | [https://raw.githubusercontent.com/example/repo/main/example.py Download]
+            """);
+        Assert(wiki is [{ Public: true, Name: "Public Example", Script: null, Notes: "Python 3" },
+            { Public: false, Script: "https://raw.githubusercontent.com/example/repo/main/example.py" }],
+            "Wiki catalogue preserves provider, section and optional script columns");
+        var trackerTime = DateTimeOffset.UtcNow;
+        var library = Engine.MergeTrackerLibrary([], [
+            "https://TRACKER.example.com:443/announce", "http://192.168.1.5/announce",
+            "https://tracker.example.com/announce?passkey=secret", "https://tracker.example.com/user/announce"
+        ], "first", trackerTime);
+        library = Engine.MergeTrackerLibrary(library, [
+            "https://tracker.example.com/announce", "udp://9.9.9.9:6969/announce"
+        ], "second", trackerTime.AddMinutes(1));
+        Assert(library.Count == 2 && library.Any(tracker => tracker.Address == "https://tracker.example.com/announce" &&
+            tracker.FirstSeen == trackerTime && tracker.LastSeen == trackerTime.AddMinutes(1) && tracker.Source == "first"),
+            "tracker library protects passkeys, deduplicates and retains the original entry");
+        var publicFile = Path.Combine(directory, "tracker-public.torrent");
+        var privateFile = Path.Combine(directory, "tracker-private.torrent");
+        var trackerList = Enumerable.Range(1, 20).Select(i => $"https://tracker{i}.example.net/announce").ToArray();
+        static string BencodeText(string value) => $"{Encoding.UTF8.GetByteCount(value)}:{value}";
+        static string TorrentFixture(string[] endpoints, bool isPrivate) =>
+            "d8:announce" + BencodeText(endpoints[0]) + "13:announce-listll" + string.Concat(endpoints.Select(BencodeText)) +
+            "ee4:infod6:lengthi0e4:name7:fixture12:piece lengthi16384e6:pieces0:" + (isPrivate ? "7:privatei1e" : "") + "ee";
+        await File.WriteAllTextAsync(publicFile, TorrentFixture(trackerList, false), new UTF8Encoding(false));
+        await File.WriteAllTextAsync(privateFile, TorrentFixture(["https://private.example.net/announce"], true), new UTF8Encoding(false));
+        await using (var trackerEngine = new Engine(false, allowLocalTestProxy: false, offlineFixture: true))
+        {
+            var reports = await trackerEngine.ImportTorrentTrackers([publicFile, privateFile], CancellationToken.None);
+            Assert(reports is [{ Private: false, NewTrackers: 20 }, { Private: true, NewTrackers: 0 }] &&
+                trackerEngine.TorrentTrackerLibrary().Count(item => trackerList.Contains(item.Address)) == trackerList.Length,
+                "metadata-only import collects every public tracker across the former 16-tracker limit");
+            const string queuedTracker = "udp://queued.example.net:6969/announce";
+            await File.WriteAllTextAsync(publicFile, TorrentFixture([queuedTracker], false), new UTF8Encoding(false));
+            await trackerEngine.AddTorrentFiles([publicFile, privateFile]);
+            Assert(trackerEngine.TorrentTrackerLibrary().Any(item => item.Address == queuedTracker) &&
+                trackerEngine.TorrentTrackerLibrary().All(item => !item.Address.Contains("private.example.net")),
+                "queued local metadata is learned immediately and excludes private trackers");
+            var task = trackerEngine.ListTasks().Single(item => item.Protocol == "torrent" &&
+                trackerEngine.TaskTrackers(item.Id).Addresses.Contains(queuedTracker));
+            var original = trackerEngine.TaskTrackers(task.Id);
+            const string reviewedTracker = "https://new.example.net/announce/fixture-secret?key=opaque";
+            var trackerRequest = new TorrentTrackerReviewInput([reviewedTracker]);
+            var trackerReview = trackerEngine.ReviewTaskTrackers(task.Id, trackerRequest);
+            var safeTrackerJson = JsonSerializer.Serialize(trackerReview);
+            Assert(trackerReview is { Proposed: [{ Server: "https://new.example.net", AddressDetailsHidden: true }], ReviewRevision.Length: 64 } &&
+                !safeTrackerJson.Contains("fixture-secret", StringComparison.Ordinal) && !safeTrackerJson.Contains("opaque", StringComparison.Ordinal),
+                "Tracker review redacts paths and query strings.");
+            var appliedTrackers = trackerEngine.ReviewTaskTrackers(task.Id, trackerRequest with { ExpectedRevision = trackerReview.ReviewRevision }, apply: true);
+            Assert(appliedTrackers.Custom && trackerEngine.TaskTrackers(task.Id).Addresses is [reviewedTracker], "A reviewed replacement is stored.");
+            bool staleTracker = false;
+            try { trackerEngine.ReviewTaskTrackers(task.Id, trackerRequest with { ExpectedRevision = trackerReview.ReviewRevision }, apply: true); }
+            catch (TorrentTrackerRevisionException) { staleTracker = true; }
+            Assert(staleTracker && trackerEngine.TaskTrackers(task.Id).Addresses is [reviewedTracker], "A stale tracker revision preserves the current list.");
+            var edited = trackerEngine.SetTaskTrackers(task.Id, ["https://new.example.net/announce"]);
+            var cleared = trackerEngine.SetTaskTrackers(task.Id, []);
+            var restored = trackerEngine.SetTaskTrackers(task.Id, null);
+            Assert(original.Addresses is [queuedTracker] && edited is { Custom: true, Addresses.Length: 1 } &&
+                cleared is { Custom: true, Addresses.Length: 0 } && !restored.Custom && restored.Addresses.SequenceEqual(original.Addresses),
+                "torrent tracker edits, empty overrides, and reset");
+            Assert(trackerEngine.TorrentTrackerLibrary().Count(item => item.Source.StartsWith("Magnetlink · ")) > 200,
+                "observed public website trackers are seeded and clearly marked as candidates");
+        }
+        await TorrentPluginChecks.CheckGopeedManifests(directory);
+        await CheckGopeedResolver(directory);
+        Console.WriteLine("Torrent plugin integration and Gopeed manifest checks passed.");
+        return;
+    }
+    OfflinePolicies.VerifyAdapterPolicy();
+    VerifyTunnelChain();
+    VerifyWarpReserve();
+    await VerifyPrivateTorGateway();
+    await LeakReportChecks.Run();
+    await TorrentPluginChecks.Run();
+    await TorrentPluginChecks.CheckCrawlInbox(directory);
+    await TorrentPluginChecks.CheckGopeedManifests(directory);
+    await SocksDatagramChecks.Run(directory);
+    await TorrentSelectionChecks.RunV2(directory);
+    await TorrentSelectionChecks.RunWebSeeds(directory);
+    string[] variants = ["#EXTM3U", "#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"separate\",URI=\"sound.m3u8\"",
+        "#EXT-X-STREAM-INF:BANDWIDTH=38000000,RESOLUTION=3840x2160,AUDIO=\"separate\"", "ultra.m3u8",
+        "#EXT-X-STREAM-INF:BANDWIDTH=8000000,RESOLUTION=1920x1080", "large.m3u8",
+        "#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1280x720", "small.m3u8"];
+    Assert(Hls.ChooseVariant(variants, 720) == "small.m3u8" && Hls.ChooseVariant(variants, 0) == "large.m3u8",
+        "HLS resolution changes the selection and ineligible separate audio is filtered");
+    await HlsEncryptionChecks.Run(directory);
+    using (var pacer = new DownloadPacer())
+    {
+        pacer.Set(4);
+        Assert(pacer.ReadSize(65536) == 1024 && pacer.ReadSize(100) == 100, "Bandwidth chunks honor buffer bounds");
+        var elapsed = System.Diagnostics.Stopwatch.StartNew();
+        await Task.WhenAll(pacer.Pace(512, default).AsTask(), pacer.Pace(512, default).AsTask());
+        Assert(elapsed.Elapsed >= TimeSpan.FromMilliseconds(210), "Concurrent transfers share the same pace allowance");
+    }
+    await ProviderFileChecks.Run();
+    await HosterCatalogChecks.Run();
+    var settings = new Settings { Parallel = 15, Direct = true, Folder = Path.Combine(directory, "files") };
+    var state = new State { Settings = settings };
+    for (int index = 1; index <= 17; index++)
+    {
+        string id = "route-" + index;
+        var profile = new Profile(id, id, "http", $"http://127.0.0.1:{29100 + index}")
+        {
+            ExitAddress = index == 17 ? null : $"203.0.113.{Math.Min(15, index)}",
+            ExitCheckedAt = DateTimeOffset.UtcNow,
+            Latency = index
+        };
+        state.Profiles.Add(profile);
+    }
+    state.Profiles.Add(new("tor-fixture", "Tor fixture", "tor", "socks5://127.0.0.1:29198"));
+    state.NewsServer = new("news.example.invalid", 563, "fixture", "dummy", "route-1");
+    state.Accounts.Add(new("Verified multihoster", "real-debrid", "route-4", "dummy", "",
+        [], "premium", 10, true, "")
+    {
+        CheckedAt = DateTimeOffset.UtcNow,
+        DetectedPlan = "premium",
+        DetectedDomains = ["first.invalid", "second.invalid"]
+    });
+    state.Accounts.Add(new("Unverified", "real-debrid", "route-5", "dummy", "", ["files.invalid"], "premium", 10, true, ""));
+    Storage.Save(state);
+
+    await using (var engine = new Engine(false, allowLocalTestProxy: true, offlineFixture: true))
+    {
+        await BandwidthChecks.Run(engine, default);
+        var inputs = Enumerable.Range(1, 16).Select(number => new DownloadInput($"https://files.invalid/file-{number}.bin")).ToArray();
+        var batch = await engine.PrepareDownloads(inputs, CancellationToken.None);
+        var plan = engine.PlanDownloads(batch);
+        Assert(engine.Snapshot().Jobs.Length == 0, "Planning must not start or queue downloads");
+        Assert(plan.Take(15).All(row => row.SuggestedRoute is not null) && plan[15].SuggestedRoute is null, "15 slots and one deferred row");
+        Assert(plan.Take(15).Select(row => row.Routes.Single(route => route.Id == row.SuggestedRoute).Exit).Distinct().Count() == 15,
+            "A free hoster batch uses distinct measured exits");
+        var sharedSettings = engine.GetSettings();
+        sharedSettings.HostLimits["files.invalid"] = 2;
+        engine.Configure(sharedSettings);
+        var sharedPlan = engine.PlanDownloads(batch[..3]);
+        Assert(sharedPlan[0].SuggestedRoute is not null && sharedPlan[0].SuggestedRoute == sharedPlan[1].SuggestedRoute &&
+            sharedPlan[2].SuggestedRoute != sharedPlan[0].SuggestedRoute,
+            "An explicit two-per-IP hoster limit permits two queued files to share an exit");
+        sharedSettings.HostLimits.Remove("files.invalid");
+        engine.Configure(sharedSettings);
+        Assert(plan.All(row => row.Routes.All(route => route.Id != "direct" && route.Account is null)), "Protected routes and no unverified premium");
+        engine.QueuePreparedDownloads(batch, plan.Select(row => row.SuggestedRoute).ToArray());
+        var queued = engine.Snapshot().Jobs;
+        Assert(queued.Length == 16 && queued[15].RequiredRoute is null && queued[15].BatchDistinctExit, "Deferred policy survives enqueue");
+        engine.QueuePreparedDownloads(batch, plan.Select(row => row.SuggestedRoute).ToArray());
+        Assert(engine.Snapshot().Jobs.Length == 16, "Second confirmation deduplicates");
+
+        var special = await engine.PrepareDownloads([
+            new("https://first.invalid/a"), new("https://second.invalid/b"),
+            new("http://" + new string('a', 56) + ".onion/a"),
+            new("https://files.invalid/a.nzb"), new("https://files.invalid/b.nzb"),
+            new("magnet:?xt=urn:btih:" + new string('f', 40) + "&tr=https://tracker.invalid/announce"),
+            new("magnet:?xt=urn:btih:" + new string('e', 40) + "&tr=https://tracker.invalid/announce"),
+            new("magnet:?xt=urn:btih:" + new string('d', 40))
+        ], CancellationToken.None);
+        var specialPlan = engine.PlanDownloads(special);
+        Assert(specialPlan[0].SuggestedRoute == "route-4" && specialPlan[1].SuggestedRoute == "route-4", "Verified common multihoster");
+        Assert(specialPlan[2].Routes.Select(route => route.Id).SequenceEqual(["tor-fixture"]), "Onion only offers Tor");
+        Assert(specialPlan[3].SuggestedRoute == specialPlan[4].SuggestedRoute && specialPlan[3].Routes.Any(route => route.Id == "route-2"), "Native NZB can share or override");
+        Assert(specialPlan[5].SuggestedRoute == specialPlan[6].SuggestedRoute && specialPlan[5].SuggestedRoute is not null, "Torrent group shares a route");
+        Assert(specialPlan[7].Routes.Length == 0, "Trackerless torrent requires UDP");
+        string?[] selection = [.. specialPlan.Select(row => row.SuggestedRoute)];
+        selection[3] = "route-2";
+        bool unconfirmedRejected = false;
+        try { engine.QueuePreparedDownloads(special, selection, confirmedServiceRoutesOnly: true); }
+        catch (IOException error) when (error.Message.Contains("aktuell bestätigte Route", StringComparison.Ordinal))
+        { unconfirmedRejected = true; }
+        Assert(unconfirmedRejected && engine.Snapshot().Jobs.Length == 16,
+            "Confirmed-only queue rejects an unmeasured NZB without adding earlier items of the same batch");
+        engine.QueuePreparedDownloads(special, selection);
+        var more = engine.Snapshot().Jobs.Skip(16).ToArray();
+        Assert(more[0].AccountName == "Verified multihoster" && more[1].CheckedPremiumRequired, "Verified account is bound to the job");
+        Assert(more[3].Kind == "usenet" && more[3].RequiredRoute == "route-2", "NZB is pinned to the selected profile");
+        Assert(more[2].RequiredRoute == "tor-fixture", "Tor selection is stored");
+
+        engine.SetRoutingSafety(true, true, false);
+        engine.SetDirectService("nzb", true);
+        engine.SetDirectService("torrent", true);
+        engine.SetDirectService("multihoster", true);
+        var directPlan = engine.PlanDownloads(special);
+        Assert(directPlan.All(row => row.Routes.All(route => route.Id != Engine.DirectRoute)),
+            "Service switches alone cannot permit public Windows connections without an installed adapter policy");
+        Assert(engine.PlanDownloads(batch).All(row => row.Routes.All(route => route.Id != Engine.DirectRoute)),
+            "Other direct service permissions never enable plain HTTP");
+        try
+        {
+            await engine.ChangeDownloadRoute(more[3].Id, Engine.DirectRoute);
+            throw new InvalidOperationException("Changing a queued NZB to an unfenced Windows connection must fail");
+        }
+        catch (IOException) { }
+        engine.SetAdminStartup(true);
+        Assert(Storage.Read().Settings.StartAsAdministrator, "Administrator start preference survives save");
+
+        engine.SaveArchivePasswords(["test-fixture-only-passphrase", "test-fixture-only-passphrase"]);
+        Assert(Storage.Read().ArchivePasswords.SequenceEqual(["test-fixture-only-passphrase"]) &&
+            !System.Text.Encoding.UTF8.GetString(File.ReadAllBytes(Path.Combine(Storage.Root, "state.bin")))
+                .Contains("test-fixture-only-passphrase", StringComparison.Ordinal),
+            "The archive password list deduplicates and survives a protected Windows state round-trip");
+        engine.SaveArchivePasswords([]);
+
+        engine.AcceptBrowserIntake = true;
+        engine.StageBrowserLink("https://files.invalid/from-browser", "torrent");
+        Assert(engine.Snapshot().Jobs.Length == 24, "Browser staging must not queue a download");
+        Assert(engine.TakeBrowserIntake() is [{ Kind: "torrent" }], "Browser hint is preserved for the chooser");
+        var url = "https://files.invalid/from-uri?one=1&two=2";
+        engine.StageDownloadUri($"multitunneldl://add?url={Uri.EscapeDataString(url)}&url={Uri.EscapeDataString(url)}");
+        Assert(engine.Snapshot().Jobs.Length == 24 && engine.TakeBrowserIntake().Single().Value == url,
+            "Desktop handler decodes once, deduplicates, and stages without starting");
+        try
+        {
+            engine.StageDownloadUri($"multitunneldl://add?url={Uri.EscapeDataString(url)}&url=file%3A%2F%2F%2FC%3A%2Finvalid");
+            throw new InvalidOperationException("The URI handler must reject local file paths");
+        }
+        catch (FormatException) { }
+        Assert(engine.TakeBrowserIntake().Length == 0, "An invalid handoff never stages a partial batch");
+        string Gopeed(string action, string json) =>
+            $"gopeed:///{action}?params={Uri.EscapeDataString(Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json)))}";
+        engine.StageDownloadUri(Gopeed("create",
+            """{"req":{"url":"https://files.invalid/gopeed.zip","extra":{"headers":{"Authorization":"ignored"}}},"opt":{"path":"ignored"}}"""));
+        Assert(engine.Snapshot().Jobs.Length == 24 && engine.TakeBrowserIntake() is [{ Value: "https://files.invalid/gopeed.zip", Local: false }],
+            "Gopeed handoff stages the URL for route selection and keeps external options out");
+        var clipboard = "Besprechung und Downloads\n" + Gopeed("create", """{"req":{"url":"https://files.invalid/gopeed.zip"}}""") +
+            "\n[Handbuch](https://files.invalid/manual.pdf)\nDatei: file:///C:/private.zip";
+        Assert(Engine.ParseIntakeText(clipboard, supportedOnly: true).Select(item => item.Value)
+            .SequenceEqual(["https://files.invalid/gopeed.zip", "https://files.invalid/manual.pdf"]) &&
+            Engine.ParseIntakeText(clipboard).Length == 4, "Clipboard prefill extracts and decodes links without discarding manual import issue reporting");
+        foreach (var invalid in new[] { Gopeed("create", """{"req":{"url":"file:///C:/fixture.zip"}}"""),
+            Gopeed("extension", """{"url":"https://files.invalid/extension"}"""), Gopeed("create", "{"), "gopeed:///create?params=invalid" })
+        {
+            try
+            {
+                engine.StageDownloadUri(invalid);
+                throw new InvalidOperationException("Invalid or unsupported Gopeed links must be rejected");
+            }
+            catch (FormatException) { }
+        }
+        engine.StageBrowserBatch("""[{"value":"https://files.invalid/browser.torrent","kind":"torrent"},{"value":"https://files.invalid/browser.zip"}]""");
+        Assert(engine.Snapshot().Jobs.Length == 24 && engine.TakeBrowserIntake() is [{ Kind: "torrent" }, { Kind: null }],
+            "Browser can stage a selected batch with per-link hints");
+        var rules = new PackageRule[]
+        {
+            new("Disabled", "rules.invalid", Apply: new(Package: "Wrong"), Enabled: false),
+            new("PDF", "rules.invalid", "pdf", "manual", new(Package: "Manuals", NamePattern: "{package}-{name}{ext}", Priority: 3, StartPaused: true)),
+            new("Default", Apply: new(Package: "Generic"))
+        };
+        engine.SetPackageRules(rules);
+        var ruleDraft = (await engine.PrepareDownloads([new("https://cdn.rules.invalid/manual.pdf")], default)).Single();
+        var rulePreview = engine.PreviewPackageRule(ruleDraft, new(Package: "Custom"));
+        Assert(rulePreview.Rule == "PDF" && rulePreview.Options.Package == "Custom" && rulePreview.Options.Priority == 3 &&
+            rulePreview.Options.StartPaused && engine.PreviewDownloadName(ruleDraft, null, new(), 1) == "Manuals-manual.pdf",
+            "First enabled matching rule, user override and effective filename preview");
+        Assert(engine.PreviewPackageRule(ruleDraft, new(UseRules: false)).Rule is null && Storage.Read().PackageRules.Count == 3,
+            "Manual bypass and persistence for package rules");
+        engine.SetPackageRules([
+            new("Pack", Apply: new(Package: "Batch"), ContinueMatching: true),
+            new("Available", Apply: new(Comment: "matched"), FileNameContains: "report", PackageContains: "Batch",
+                MinimumBytes: 100, MaximumBytes: 200, Availability: "available")
+        ]);
+        ruleDraft.SetPreviewFacts("route-2", new("available", "report.pdf", 128, "rules.invalid", null));
+        Assert(engine.PreviewPackageRule(ruleDraft, new(), "route-2") is { Rule: "Pack, Available", Options.Comment: "matched" } &&
+            engine.PreviewPackageRule(ruleDraft, new(), "route-1") is { Rule: "Pack", Options.Comment: null },
+            "Rules continue in order and only use metadata from the selected route");
+        engine.SetPackageRules([]);
+        var order = engine.ListTasks("waiting").Take(4).Select(item => item.Id).ToArray();
+        Assert(engine.MoveTasks([order[1], order[2]], "top") == 2 &&
+            engine.ListTasks("waiting").Take(3).Select(item => item.Id).SequenceEqual([order[1], order[2], order[0]]),
+            "Contiguous queue movement preserves selected order");
+        engine.MoveTasks([order[0]], "up");
+        engine.MoveTasks([order[0]], "up");
+        Assert(engine.ListTasks("waiting").Take(4).Select(item => item.Id).SequenceEqual(order),
+            "Single-step queue moves are persistent and stable");
+        var edits = engine.GetTaskProperties(order[0]);
+        var adjusted = engine.SaveTaskProperties(order[0], edits with { Package = "Manual", Priority = 2, Comment = "Note", NamePattern = "{name}.fixture" });
+        Assert(adjusted is { Package: "Manual", Priority: 2, Comment: "Note" } &&
+            Storage.Read().Jobs.First(job => job.Id == order[0]).OutputNamePattern == "{name}.fixture",
+            "Task properties survive a state reload");
+        engine.SaveTaskProperties(order[0], edits);
+        var sfvFile = Path.Combine(directory, "checks.sfv");
+        var firstName = engine.ListTasks().Single(task => task.Id == order[0]).Name;
+        await File.WriteAllTextAsync(sfvFile, $"; comments\n{firstName} 1234ABCD\n");
+        var checks = await engine.ImportTaskChecksums(order.Take(2), sfvFile, default);
+        Assert(checks is { Matched: 1, Entries: 1 } && checks.Unmatched.Length == 1 &&
+            engine.TaskDetails(order[0]).ExpectedChecksum == "CRC32:1234ABCD", "Explicit SFV import assigns matching tasks");
+        await File.AppendAllTextAsync(sfvFile, $"{firstName} FFFFFFFF\n");
+        try
+        {
+            await engine.ImportTaskChecksums([order[0]], sfvFile, default);
+            throw new InvalidOperationException("Conflicting checksum lists must be rejected.");
+        }
+        catch (FormatException) { }
+        Assert(engine.TaskDetails(order[0]).ExpectedChecksum == "CRC32:1234ABCD", "Checksum import validation precedes changes");
+        engine.SetTaskChecksum(order[0], null);
+        await RejectWebhook("https://webhook.invalid/event", Engine.DirectRoute);
+        await RejectWebhook("http://webhook.invalid/event", "route-1");
+        await RejectWebhook("https://webhook.invalid/event", "missing-route");
+
+        async Task RejectWebhook(string url, string route)
+        {
+            try { await engine.SendTaskWebhook(url, route, "finished", 1, "1234", new string('0', 64), "{}"u8.ToArray(), default); }
+            catch (Exception error) when (error is IOException or FormatException) { return; }
+            throw new InvalidOperationException("Webhook must reject missing or insecure route");
+        }
+        Assert(!engine.LauncherVpnOptions().Contains("route-1"), "A plaintext HTTP proxy cannot become the launcher VPN");
+        engine.SetRoutingSafety(true, false, false);
+        engine.SetDirectService("app", true);
+        engine.SetDirectService("http", true);
+        engine.SetLauncherVpn(Engine.LauncherWindowsVpn, "198.51.100.8", true);
+        var blockedLauncher = await engine.CheckLauncherVpn(CancellationToken.None);
+        Assert(!blockedLauncher.Ready, "A launcher without a verified Windows adapter fails closed");
+        Assert(engine.PlanDownloads(batch).All(row => row.Routes.Any(route => route.Id == "route-1") &&
+            row.Routes.All(route => route.Id != Engine.DirectRoute && route.Id != Engine.LauncherWindowsVpn)),
+            "A failed app VPN leaves independent download routes available");
+        engine.SaveService("Local fixture", "torznab", "http://127.0.0.1:39181/api", "", "");
+        var localSearch = await engine.Search("fixture", "Local fixture");
+        Assert(localSearch.Errors.Any(error => error.Contains("lokale", StringComparison.OrdinalIgnoreCase) &&
+            error.Contains("gesperrt", StringComparison.OrdinalIgnoreCase)), "Local indexers cannot bypass launcher verification");
+        var rejected = false;
+        var fresh = await engine.PrepareDownloads([new("https://fresh.invalid/file")], CancellationToken.None);
+        try { engine.QueuePreparedDownloads(fresh, [Engine.DirectRoute]); }
+        catch (IOException) { rejected = true; }
+        Assert(rejected && engine.Snapshot().Jobs.Length == 24, "An explicit direct choice cannot bypass the launcher");
+        engine.SetLauncherVpn("", "", false);
+        engine.SetRoutingSafety(false, true, false);
+    }
+    await FtpChecks.Run();
+    if (Environment.GetEnvironmentVariable("MULTITUNNELDL_TEST_GUEST_WEBHOOK") == "1") await RoutedWebhookChecks.Run();
+    await ArchiveChecks.Run(directory);
+    await ManagedArchiveChecks.Run(directory);
+    await VerifyCountryRetry(directory);
+    await VerifyTorrentOnlyApproval();
+    if (args is ["--local-files"]) return;
+    await VerifyDeferredDispatch(directory);
+    await TorrentSelectionChecks.Run(directory);
+    Console.WriteLine("Batch route planning, checked premium, Tor, NZB, shared torrents and browser staging verified.");
+}
+finally
+{
+    if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+}
+
+static void Assert(bool condition, string description)
+{
+    if (!condition) throw new InvalidOperationException(description);
+}
+
+static async Task VerifyTorrentOnlyApproval()
+{
+    var saved = Storage.Read();
+    var route = new Profile("verified-torrent-fixture", "Verified Torrent", "sing-box/shadowsocks",
+        """{"type":"shadowsocks","server":"127.0.0.1","method":"aes-128-gcm","password":"fixture","server_port":23006}""")
+        { Enabled = false };
+    try
+    {
+        Storage.Save(new State { Profiles = [route] });
+        await using var engine = new Engine(false, allowLocalTestProxy: true);
+        var ok = new TorrentRouteProbe("ok", 40);
+        var failed = new TorrentRouteProbe("Zeitlimit", 6000);
+        var proof = new TorrentRouteAudit(route.Id, route.Name, route.Type, null, false, ok, ok, ok, ok);
+        var drafts = await engine.PrepareDownloads([
+            new("magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567"),
+            new("https://example.invalid/torrent-approval-fixture.bin")], CancellationToken.None);
+        Assert(engine.AdoptTorrentChecks([proof with { UdpTracker = failed }]) == 0,
+            "Both UDP probes must pass before a route is available");
+        Assert(engine.AdoptTorrentChecks([proof]) == 1, "A complete result approves the exact stored profile");
+        var planned = engine.PlanDownloads(drafts);
+        Assert(planned[0].Routes.Any(option => option.Id == route.Id && !option.Offline) &&
+            planned[1].Routes.All(option => option.Id != route.Id), "Approved route is available only for torrents");
+        engine.QueuePreparedDownloads([drafts[0]], [route.Id]);
+        var job = engine.Snapshot().Jobs.Single();
+        Assert(engine.DownloadRouteOptions(job.Id).Any(option => option.Id == route.Id && !option.Offline),
+            "The queued torrent can still select the confirmed route");
+        Assert(Storage.Read().Profiles.Single() is { Enabled: false, TorrentOnly: true, TorrentVerifiedAt: not null },
+            "The torrent-only approval survives saving without enabling the general route");
+    }
+    finally { Storage.Save(saved); }
+}
+
+static async Task VerifyCountryRetry(string directory)
+{
+    var checkpoint = Storage.Read();
+    using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(25));
+    var entries = new (string Id, string Country, int Status)[] { ("retry-de", "de", 403), ("retry-ch", "ch", 502), ("retry-us", "us", 200) };
+    var observed = new System.Collections.Concurrent.ConcurrentQueue<int>();
+    var sockets = entries.Select(_ => new TcpListener(IPAddress.Loopback, 0)).ToArray();
+    try
+    {
+        foreach (var socket in sockets) socket.Start();
+        var state = new State { TorrentTrackerDefaultsSeeded = true, TorrentTrackerExtraSourcesSeeded = true,
+            Settings = new() { Folder = Path.Combine(directory, "retry"), RouteRetryMode = "countries",
+            RouteRetryCountries = ["ch", "us"], RouteRetryLimit = 2 } };
+        for (int index = 0; index < entries.Length; index++)
+        {
+            var item = entries[index];
+            state.Profiles.Add(new(item.Id, item.Id, "http", $"http://127.0.0.1:{((IPEndPoint)sockets[index].LocalEndpoint).Port}")
+            {
+                Country = item.Country, ExitCheckedAt = DateTimeOffset.UtcNow, ExitAddress = $"192.0.2.{index + 1}"
+            });
+        }
+        Storage.Save(state);
+        var servers = sockets.Select((socket, index) => Serve(socket, entries[index].Status)).ToArray();
+        try
+        {
+            await using var engine = new Engine(false, allowLocalTestProxy: true);
+            engine.AddVia("retry-de", ["http://files.invalid/retry.bin"]);
+            await engine.RunUntilIdle(stop.Token);
+            var completed = engine.Snapshot().Jobs.Single();
+            Assert(completed.Status == "Fertig" && completed.RequiredRoute == "retry-de" && completed.LastRouteId == "retry-us" &&
+                completed.CountryRetriesTaken == 2 &&
+                observed.SequenceEqual(entries.Select(entry => entry.Status)),
+                $"Explicit DE start retries CH then US and retains the initial route for manual retry. " +
+                $"Status {completed.Status}, route {completed.LastRouteId}, retries {completed.CountryRetriesTaken}, " +
+                $"responses {string.Join(',', observed)}, error {completed.Error}");
+
+            var settings = engine.GetSettings();
+            settings.RouteRetryMode = "off";
+            engine.Configure(settings);
+            engine.AddVia("retry-de", ["http://files.invalid/no-retry.bin"]);
+            await engine.RunUntilIdle(stop.Token);
+            var blocked = engine.Snapshot().Jobs.Single(job => job.Url.EndsWith("no-retry.bin"));
+            Assert(blocked.Status == "Fehler" && blocked.LastRouteId == "retry-de" && blocked.CountryRetriesTaken == 0,
+                "Turning off automatic retry keeps the original route");
+        }
+        finally
+        {
+            await stop.CancelAsync();
+            await Task.WhenAll(servers);
+        }
+    }
+    finally
+    {
+        foreach (var socket in sockets) socket.Stop();
+        Storage.Save(checkpoint);
+    }
+
+    async Task Serve(TcpListener listener, int status)
+    {
+        try
+        {
+            while (!stop.IsCancellationRequested)
+            {
+                using var client = await listener.AcceptTcpClientAsync(stop.Token);
+                using var stream = client.GetStream();
+                using var text = new StreamReader(stream, Encoding.ASCII, leaveOpen: true);
+                var request = await text.ReadLineAsync(stop.Token);
+                while (await text.ReadLineAsync(stop.Token) is { Length: > 0 }) { }
+                if (request?.Contains("http://files.invalid/retry.bin ", StringComparison.Ordinal) == true)
+                    observed.Enqueue(status);
+                var bytes = Encoding.ASCII.GetBytes($"HTTP/1.1 {status} Fixture\r\nContent-Type: application/octet-stream\r\nContent-Length: 4\r\nConnection: close\r\n\r\nTEST");
+                await stream.WriteAsync(bytes, stop.Token);
+            }
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
+    }
+}
+
+static void VerifyWarpReserve()
+{
+    var warp = new Profile("warp-fixture", "Cloudflare WARP", "sing-box/wireguard", """
+        {"type":"wireguard","peers":[{"address":"engage.cloudflareclient.com","port":2408}]}
+        """);
+    var independent = new Profile("main-fixture", "Other VPN", "sing-box/vless", "{}");
+    var warpTwo = warp with { Id = "warp-two" };
+    Profile Chain(string id, params Profile[] stages) => new(id, id, Transport.ChainProfileType,
+        System.Text.Json.JsonSerializer.Serialize(stages, Storage.Json));
+    var warpAsEntry = Chain("warp-before", warp, independent);
+    var warpAsExit = Chain("warp-after", independent, warp);
+    Profile?[] candidates = [warpAsExit, warp, warpTwo, warpAsEntry, independent];
+    Assert(Engine.RankDownloadExits(candidates, new HashSet<string>()).SequenceEqual([warpAsEntry, independent, warp]),
+        "A standalone WARP reserve comes after the independent exits, including a chain with WARP at the entry");
+    Assert(Engine.RankDownloadExits(candidates, new HashSet<string> { warpAsExit.Id })
+        .SequenceEqual([warpAsEntry, independent, warpAsExit]), "The active WARP exit is reused instead of opening another");
+    Assert(Engine.RankDownloadExits(candidates, new HashSet<string> { "active-warp-outside-list" })
+        .SequenceEqual([warpAsEntry, independent]), "An already occupied WARP reserve prevents other WARP profiles from opening");
+}
+
+static void VerifyTunnelChain()
+{
+    var first = new Profile("first", "Cloudflare WARP fixture", "sing-box/wireguard", """
+        {"type":"wireguard","address":["172.16.0.2/32"],"peers":[{"address":"127.0.0.1","port":2408,"allowed_ips":["0.0.0.0/0"]}]}
+        """);
+    var main = new Profile("main", "Demo", "sing-box/vless", """
+        {"type":"vless","server":"127.0.0.1","server_port":443,"packet_encoding":"xudp"}
+        """);
+    var psiphon = new Profile("last", "Psiphon fixture", "upstream/psiphon", "{}");
+    Transport.ValidateChain([first, main, psiphon]);
+    Transport.ValidateChain([psiphon, main, first]);
+    Profile Chain(params Profile[] hops) => new("chain", "Fixture chain", Transport.ChainProfileType,
+        System.Text.Json.JsonSerializer.Serialize(hops, Storage.Json));
+    Assert(Transport.ProfileSupportsTrackerUdp(first) && Transport.ProfileSupportsTrackerUdp(Chain(psiphon, main, first)),
+        "WireGuard and WireGuard with a TCP/XUDP underlay can carry torrent UDP");
+    Assert(!Transport.ProfileSupportsTrackerUdp(psiphon) && !Transport.ProfileSupportsTrackerUdp(Chain(first, psiphon)) &&
+        !Transport.ProfileSupportsTrackerUdp(Chain(psiphon, first)),
+        "A TCP-only exit or unsupported underlay cannot be selected for UDP-only torrents");
+    var shadowsocks = new Profile("ss", "Shadowsocks fixture", "sing-box/shadowsocks", """{"type":"shadowsocks"}""");
+    var tcpOnly = main with { Data = """{"type":"vless","packet_encoding":"xudp","network":"tcp"}""" };
+    Assert(Transport.ProfileSupportsTrackerUdp(shadowsocks) && !Transport.ProfileSupportsTrackerUdp(tcpOnly) &&
+        !Transport.ProfileSupportsTrackerUdp(Chain(psiphon, shadowsocks)),
+        "Native Shadowsocks needs a packet-capable underlay and explicit TCP-only profiles cannot offer UDP");
+    var psiphonOff = new Settings { TorrentAllowPsiphon = false };
+    var warpOff = new Settings { TorrentAllowWarp = false };
+    Assert(Engine.TorrentLayersAllowed(new Settings(), Chain(psiphon, main, first)) &&
+        !Engine.TorrentLayersAllowed(psiphonOff, psiphon) && !Engine.TorrentLayersAllowed(psiphonOff, Chain(psiphon, main, first)) &&
+        Engine.TorrentLayersAllowed(psiphonOff, Chain(first, main)) && !Engine.TorrentLayersAllowed(warpOff, Chain(first, main)) &&
+        Engine.TorrentLayersAllowed(warpOff, main), "WARP and Psiphon can be disabled independently for torrent routes");
+    var endpoints = new Dictionary<string, string>();
+    using var entry = System.Text.Json.JsonDocument.Parse(Transport.BuildChainCore([first, main], null, endpoints, "1.1.1.1", "", 8080, "fixture"));
+    Assert(entry.RootElement.GetProperty("outbounds")[0].GetProperty("detour").GetString() == "hop-1",
+        "The main profile dials through WARP when WARP is the first stage");
+    using var exit = System.Text.Json.JsonDocument.Parse(Transport.BuildChainCore([main, first], null, endpoints, "1.1.1.1", "", 8080, "fixture"));
+    Assert(exit.RootElement.GetProperty("endpoints")[0].GetProperty("detour").GetString() == "hop-1" &&
+        exit.RootElement.GetProperty("route").GetProperty("final").GetString() == "tunnel",
+        "WARP is the final endpoint when it follows the main profile");
+    try
+    {
+        Transport.ValidateChain([psiphon, first]);
+        throw new InvalidOperationException("A UDP-only WARP handshake was allowed over a TCP-only Psiphon stage");
+    }
+    catch (FormatException) { }
+}
+
+static async Task VerifyPrivateTorGateway()
+{
+    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+    var credential = new NetworkCredential("tor", "fixture");
+    int forwarded = 0;
+    await using var gateway = new AppGateway(0, (host, port, _) =>
+    {
+        Assert(host == "192.0.2.1" && port == 443, "Authenticated gateway preserves the requested endpoint");
+        Interlocked.Increment(ref forwarded);
+        return Task.FromResult<Stream>(Stream.Null);
+    }, (_, _, _) => throw new InvalidOperationException(), () => false, timeout.Token, credential);
+    await Check([5, 1, 0], [5, 255]);
+    await Check([5, 1, 2], [5, 2], "invalid", false);
+    await Check([5, 1, 2], [5, 2], "fixture", true);
+    Assert(forwarded == 1, "Only authenticated SOCKS sessions can reach the Tor VPN relay");
+
+    async Task Check(byte[] offer, byte[] expected, string? password = null, bool valid = false)
+    {
+        using var socket = new TcpClient();
+        await socket.ConnectAsync(IPAddress.Loopback, gateway.Port, timeout.Token);
+        using var stream = socket.GetStream();
+        var reply = new byte[2];
+        await stream.WriteAsync(offer, timeout.Token);
+        await stream.ReadExactlyAsync(reply, timeout.Token);
+        Assert(reply.SequenceEqual(expected), "Private Tor gateway requires SOCKS authentication");
+        if (password is null) return;
+        byte[] auth = [1, 3, (byte)'t', (byte)'o', (byte)'r', (byte)password.Length, .. Encoding.ASCII.GetBytes(password)];
+        await stream.WriteAsync(auth, timeout.Token);
+        await stream.ReadExactlyAsync(reply, timeout.Token);
+        Assert(reply[0] == 1 && reply[1] == (valid ? 0 : 1), "Tor gateway validates the session credentials");
+        if (!valid) return;
+        await stream.WriteAsync(new byte[] { 5, 1, 0, 1, 192, 0, 2, 1, 1, 187 }, timeout.Token);
+        var connected = new byte[10];
+        await stream.ReadExactlyAsync(connected, timeout.Token);
+        Assert(connected[0] == 5 && connected[1] == 0, "The authenticated SOCKS gateway opens a connection");
+    }
+}
+
+
+
+static async Task CheckRoutingSafety()
+{
+    await VerifyGatewayRevocation();
+    var state = Storage.Read();
+    state.Profiles.Add(new("application", "Reserved app route", "sing-box/ssh", "{}") { Enabled = false });
+    state.Profiles.Add(new("transfer", "Independent transfer", "socks5", "socks5://127.0.0.1:31921"));
+    state.Profiles.Add(new("second-transfer", "Second transfer", "socks5", "socks5://127.0.0.1:31922") { Enabled = false });
+    state.Settings.LauncherVpnProfile = "application";
+    Storage.Save(state);
+    await using var engine = new Engine(false, allowLocalTestProxy: true);
+    Assert(engine.RoutingSafety() == new RoutingSafetyView(false, true, false), "Fresh defaults fail closed for app traffic");
+    Assert(!engine.GetSettings().TorrentIncomingPeers, "Public peer ingress requires opt-in");
+    Assert(engine.GopeedPreviewRoutes().Length == 0, "Internal services wait for their configured app route");
+    var drafts = await engine.PrepareDownloads([new("https://example.invalid/file")], CancellationToken.None);
+    var routes = engine.PlanDownloads(drafts).Single().Routes;
+    Assert(routes.Any(route => route.Id == "transfer") && routes.All(route => route.Id != "application" && route.Id != Engine.DirectRoute),
+        "Downloads retain their own routes with the app VPN unavailable");
+    var rejected = false;
+    try { engine.SetDirectService("torrent", true); }
+    catch (IOException) { rejected = true; }
+    Assert(rejected, "A direct service cannot be enabled in safe mode");
+    engine.SetRoutingSafety(true, false, true);
+    engine.SetDirectService("torrent", true);
+    Assert(engine.DirectAllowed("torrent") && !engine.DirectAllowed("http"), "Direct permissions are per service");
+    engine.SetRoutingSafety(false, false, true);
+    Assert(engine.RoutingSafety() == new RoutingSafetyView(false, true, false) && !engine.DirectAllowed("torrent"),
+        "Safe mode restores required app VPN and clears direct permissions");
+    var firstApp = engine.AssignApp(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "transfer", 31001);
+    var secondApp = engine.AssignApp(Path.Combine(Environment.SystemDirectory, "notepad.exe"), "second-transfer", 31002,
+        useRemoteSocksDns: true);
+    var protection = engine.InspectAppProtection();
+    Assert(protection.Length == 2 && protection.All(app => !app.WindowsFilterIPv4 && !app.WindowsFilterIPv6) &&
+        protection.Single(app => app.Executable == secondApp.Executable).DnsMode.StartsWith("SOCKS5h", StringComparison.Ordinal),
+        "Proxy assignments display their DNS mode without claiming Windows filter protection");
+    var export = Path.Combine(Environment.GetEnvironmentVariable("MULTITUNNELDL_DATA")!, "app-config.json");
+    await engine.ExportWindowsAppRouting(export, CancellationToken.None);
+    using var json = System.Text.Json.JsonDocument.Parse(await File.ReadAllTextAsync(export));
+    var proxies = json.RootElement.GetProperty("proxies").EnumerateArray().ToDictionary(
+        rule => rule.GetProperty("appNames")[0].GetString()!, rule => rule.GetProperty("socks5ProxyEndpoint").GetString());
+    Assert(proxies.Count == 2 && proxies[firstApp.Executable] == "127.0.0.1:31001" &&
+        proxies[secondApp.Executable] == "127.0.0.1:31002", "Driver rules keep the two application routes independent");
+    var pendingState = Path.Combine(Storage.Root, "state.bin.tmp");
+    using (File.Open(pendingState, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
+    {
+        AssertSaveRejected(() => engine.AssignApp(firstApp.Executable, "second-transfer", 31003));
+        AssertSaveRejected(() => engine.RemoveApp(secondApp.Id));
+        Assert(engine.Apps().Select(view => view.Route).SequenceEqual([firstApp, secondApp]),
+            "A failed assignment save leaves both original routes available");
+    }
+    File.Delete(pendingState);
+
+    static void AssertSaveRejected(Action action)
+    {
+        try { action(); }
+        catch (IOException) { return; }
+        throw new InvalidOperationException("The locked state file must prevent changing the assignment.");
+    }
+}
+
+static async Task VerifyGatewayRevocation()
+{
+    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+    var opening = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var revoked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    await using var gateway = new AppGateway(0, async (_, _, token) =>
+    {
+        using var notice = token.Register(() => revoked.TrySetResult());
+        opening.SetResult();
+        await Task.Delay(Timeout.InfiniteTimeSpan, token);
+        throw new InvalidOperationException("A revoked tunnel opened a connection");
+    }, (_, _, _) => throw new InvalidOperationException(), () => false, timeout.Token);
+    using var socket = new TcpClient();
+    await socket.ConnectAsync(IPAddress.Loopback, gateway.Port, timeout.Token);
+    using var stream = socket.GetStream();
+    await stream.WriteAsync("CONNECT example.invalid:443 HTTP/1.1\r\n\r\n"u8.ToArray(), timeout.Token);
+    await opening.Task.WaitAsync(timeout.Token);
+    gateway.CloseConnections();
+    await revoked.Task.WaitAsync(timeout.Token);
+    Assert(!timeout.IsCancellationRequested, "Revocation cancels the tunnel before the test deadline");
+    Assert(await stream.ReadAsync(new byte[1], timeout.Token) == 0,
+        "Closing a tunnel cancels an in-flight connection and shuts its local socket");
+}
+
+static async Task CheckWindowsTunConfiguration(string directory, string singBox)
+{
+    var config = Engine.BuildWindowsAppTunnel(
+    [
+        new("one", "cmd", Path.Combine(Environment.SystemDirectory, "cmd.exe"), "route-one", 31001, false),
+        new("two", "notepad", Path.Combine(Environment.SystemDirectory, "notepad.exe"), "route-two", 31002, false)
+    ], new HashSet<string>(StringComparer.Ordinal) { "one" });
+    var inbound = config.GetProperty("inbounds")[0];
+    var rules = config.GetProperty("route").GetProperty("rules");
+    var outbounds = config.GetProperty("outbounds");
+    Assert(inbound.GetProperty("address").GetArrayLength() == 2 && !inbound.GetProperty("auto_route").GetBoolean(),
+        "Dual-stack preview must leave system routing inactive");
+    Assert(rules[0].GetProperty("action").GetString() == "reject" &&
+        rules[0].GetProperty("port").EnumerateArray().Select(port => port.GetInt32()).SequenceEqual([53, 853]) &&
+        rules[rules.GetArrayLength() - 1].GetProperty("action").GetString() == "reject",
+        "DNS and unmatched traffic have explicit reject rules");
+    Assert(outbounds.GetArrayLength() == 2 &&
+        outbounds.EnumerateArray().All(route => route.GetProperty("server").GetString() == "127.0.0.1") &&
+        outbounds[0].GetProperty("server_port").GetInt32() == 31001 && outbounds[1].GetProperty("server_port").GetInt32() == 31002 &&
+        rules[1].GetProperty("outbound").GetString() == "app-one" && rules[2].GetProperty("outbound").GetString() == "app-two",
+        "Each EXE gets its own loopback tunnel and there is no direct outbound");
+    Assert(rules[1].GetProperty("network").EnumerateArray().Select(value => value.GetString()).SequenceEqual(["tcp", "udp"]) &&
+        rules[2].GetProperty("network").EnumerateArray().Select(value => value.GetString()).SequenceEqual(["tcp"]),
+        "Only UDP-capable app routes admit UDP");
+    var configPath = Path.Combine(directory, "sing-box-preview.json");
+    await File.WriteAllTextAsync(configPath, config.GetRawText());
+    var start = new System.Diagnostics.ProcessStartInfo(singBox) { UseShellExecute = false };
+    start.ArgumentList.Add("check");
+    start.ArgumentList.Add("-c");
+    start.ArgumentList.Add(configPath);
+    using var process = System.Diagnostics.Process.Start(start) ?? throw new IOException("sing-box failed to start");
+    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+    try { await process.WaitForExitAsync(timeout.Token); }
+    finally { if (!process.HasExited) process.Kill(); }
+    Assert(process.ExitCode == 0, "The bundled sing-box core must accept the proposed configuration");
+}
+
+static async Task CheckGopeedResolver(string directory)
+{
+    await GopeedFetchChecks.Run();
+    var file = Path.Combine(directory, "gopeed-runtime.zip");
+    using (var zip = ZipFile.Open(file, ZipArchiveMode.Create))
+    {
+        using (var manifest = new StreamWriter(zip.CreateEntry("manifest.json").Open()))
+            manifest.Write("""
+                {"name":"fixture","title":"Fixture","version":"1","scripts":[{"event":"onResolve","entry":"index.js",
+                  "match":{"urls":["https://example.invalid/*"]}}],
+                 "settings":[{"name":"fileName","type":"string","value":"fixture.bin"},
+                 {"name":"cookie","type":"string"}]}
+                """);
+        using var script = new StreamWriter(zip.CreateEntry("index.js").Open());
+        script.Write("""
+            gopeed.events.onResolve(async ctx => {
+                if (typeof fetch !== "undefined" || typeof System !== "undefined") throw Error("Unexpected host access");
+                if (ctx.req.url.endsWith("/stable")) {
+                    let url = "https://example.invalid/shared?private-query=fixture";
+                    ctx.res = { files: [
+                        { name: "track.bin", path: "folder/album", req: { url, labels: { track: "one" } } },
+                        { name: "track.bin", path: "folder/album", req: { url, labels: { track: "two" } } },
+                        { name: "safe-file.bin", path: "../outside", req: { url } }
+                    ] };
+                    return;
+                }
+                const probe = new URL("/file?z=1&v=two+words&v=%C3%A4", ctx.req.url);
+                const params = probe.searchParams;
+                if (params.getAll("v").join("|") !== "two words|ä") throw Error("Invalid decoded params");
+                params.delete("v", "two words");
+                params.set("v", "a b&c");
+                params.sort();
+                if (String(probe) !== "https://example.invalid/file?v=a+b%26c&z=1") throw Error("URL did not follow params");
+                probe.search = "q=x#y";
+                if (probe.searchParams !== params || params.get("q") !== "x#y" || params.has("z"))
+                    throw Error("URL parameter identity was lost");
+                if (new URLSearchParams([["sort", "hot!"]]).toString() !== "sort=hot%21" || URL.canParse("file:///invalid"))
+                    throw Error("Invalid HTML form encoding or URL scheme accepted");
+                const count = (gopeed.storage.get("visits")?.count ?? 0) + 1;
+                gopeed.storage.set("visits", { count });
+                const url = ctx.req.url.endsWith("/fail") ? "file:///invalid" : ctx.req.url + "/file";
+                ctx.res = await Promise.resolve({ files: [{ name: gopeed.settings.get("fileName") + ":" + count, req: { url } }] });
+            });
+            """);
+    }
+    var result = await GopeedResolver.Preview(file, "https://example.invalid/demo");
+    Assert(result is [{ Name: "fixture.bin:1", Url: "https://example.invalid/demo/file" }], "Plugin onResolve executed");
+    await using (var engine = new Engine(false, allowLocalTestProxy: false, offlineFixture: true))
+    {
+        var imported = await engine.ImportGopeedManifests(file, default);
+        var cached = engine.InstalledPluginPackage(imported.Single().Id)!;
+        Assert(File.Exists(cached) && cached != file, "An independently usable package was stored");
+        var registered = imported.Single();
+        Assert(await engine.VerifyExtensionPackage(registered.Id, default) is { Outcome: "verified", VerifiedHooks: ["onResolve"] },
+            "The exact installed bytes and registered script are verified without invoking the hook");
+        var packageBytes = await File.ReadAllBytesAsync(cached);
+        try
+        {
+            await File.WriteAllBytesAsync(cached, [.. packageBytes, 0]);
+            Assert(await Engine.VerifySavedExtensionPackage(registered.Id, default) is { Outcome: "package-mismatch" },
+                "Changed ZIP bytes must invalidate installed package proof");
+            try
+            {
+                await GopeedResolver.Execute(cached, "https://example.invalid/demo", null, default, null, null,
+                    expectedArchiveSha256: registered.PackageKey);
+                throw new InvalidOperationException("An altered package was executed.");
+            }
+            catch (ExtensionPackageChangedException) { }
+        }
+        finally { await File.WriteAllBytesAsync(cached, packageBytes); }
+        var moved = file + ".moved";
+        File.Move(file, moved);
+        try
+        {
+            var withoutOriginal = await engine.PreviewGopeed(cached, "https://example.invalid/demo", null, default);
+            Assert(withoutOriginal is [{ Name: "fixture.bin:1" }], "Installed package resolves while the source ZIP is unavailable");
+        }
+        finally { File.Move(moved, file); }
+        engine.SetGopeedSettings("fixture", new() { ["fileName"] = System.Text.Json.JsonSerializer.SerializeToElement("saved.bin") });
+        try
+        {
+            engine.SetGopeedSettings("fixture", new() { ["cookie"] = System.Text.Json.JsonSerializer.SerializeToElement("test") });
+            throw new InvalidOperationException("Gopeed accepted a credential setting.");
+        }
+        catch (FormatException) { }
+        var review = await engine.PreviewExtensionTransfer(file, "https://example.invalid/stable", null, default);
+        var repeated = await engine.PreviewExtensionTransfer(file, "https://example.invalid/stable", null, default);
+        Assert(review.Files is [{ RelativeFolder: "folder/album", TransferReady: true }, { RelativeFolder: "folder/album", TransferReady: true },
+            { RelativeFolder: null, FolderIssue: not null, TransferReady: true }] &&
+            review.Files.Select(item => item.Id).Distinct().Count() == 3 &&
+            review.Files.Select(item => item.Id).SequenceEqual(repeated.Files.Select(item => item.Id)) &&
+            !System.Text.Json.JsonSerializer.Serialize(review).Contains("private-query", StringComparison.Ordinal),
+            "Same URL selections, path validation, repeatable IDs and URL redaction");
+        Assert(review.PreviewId is { Length: 32 } && review.PreviewId != repeated.PreviewId &&
+            review.ExpiresAt > DateTimeOffset.UtcNow, "Explicit review has a distinct short-lived handle");
+        try
+        {
+            await engine.QueueExtensionTransfer(new(file, "https://example.invalid/wrong-source", "fixture-route",
+                [review.Files[0].Id], PreviewId: review.PreviewId), default);
+            throw new InvalidOperationException("An extension preview was reused for another source.");
+        }
+        catch (FormatException error) when (error.Message.Contains("Erweiterungsvorschau", StringComparison.Ordinal)) { }
+        var initial = await engine.PreviewGopeed(file, "https://example.invalid/demo", null, default);
+        Assert(initial is [{ Name: "saved.bin:2" }], "Original and installed package share plugin storage");
+        try
+        {
+            await engine.PreviewGopeed(file, "https://example.invalid/fail", null, default);
+            throw new InvalidOperationException("Invalid plugin output was accepted.");
+        }
+        catch (FormatException) { }
+    }
+    await using (var engine = new Engine(false, allowLocalTestProxy: false, offlineFixture: true))
+    {
+        string manifest;
+        using (var zip = ZipFile.Open(file, ZipArchiveMode.Update))
+        {
+            var entry = zip.GetEntry("manifest.json")!;
+            using (var read = new StreamReader(entry.Open())) manifest = read.ReadToEnd();
+            entry.Delete();
+            using var write = new StreamWriter(zip.CreateEntry("manifest.json").Open());
+            write.Write(manifest.Replace("\"version\":\"1\"", "\"version\":\"2\"", StringComparison.Ordinal));
+        }
+        var beforeImport = await engine.PreviewGopeed(file, "https://example.invalid/demo", null, default);
+        Assert(beforeImport is [{ Name: "fixture.bin:1" }], "Unregistered package version cannot access persistent data");
+        var updated = await engine.ImportGopeedManifests(file, default);
+        Assert(updated is [{ Version: "2" }], "Update registered");
+        var persisted = await engine.PreviewGopeed(file, "https://example.invalid/demo", null, default);
+        Assert(persisted is [{ Name: "saved.bin:3" }], "Settings and storage survived restart and update; rejected output did not commit");
+        engine.SetGopeedSettings("fixture", []);
+        var reset = await engine.PreviewGopeed(file, "https://example.invalid/demo", null, default);
+        Assert(reset is [{ Name: "fixture.bin:4" }], "Reset affects settings while preserving plugin storage");
+    }
+
+    using (var zip = ZipFile.Open(file, ZipArchiveMode.Update))
+    {
+        zip.GetEntry("index.js")!.Delete();
+        using var script = new StreamWriter(zip.CreateEntry("index.js").Open());
+        script.Write("""
+            gopeed.events.onResolve(async ctx => {
+                let rejected = false;
+                try { await fetch("https://other.invalid/test"); } catch { rejected = true; }
+                if (!rejected) throw Error("Cross-origin request allowed");
+                if (ctx.req.url.endsWith("/binary")) {
+                    const reply = await fetch("/bytes", { headers: { Range: "bytes=0-17999" } });
+                    if (reply.bodyUsed) throw Error("A new response body was already consumed");
+                    const url = await gopeed.runtime.blob.createObjectURL(() => reply.body, { size: 18000 });
+                    if (!reply.bodyUsed) throw Error("Response stream usage was not recorded");
+                    try { await reply.arrayBuffer(); throw Error("Body consumed twice"); }
+                    catch (error) { if (!(error instanceof TypeError)) throw error; }
+                    const separate = await fetch("/bytes", { headers: { Range: "bytes=0-17999" } });
+                    const data = new Uint8Array(await separate.arrayBuffer());
+                    if (data.length !== 18000 || data[17999] !== 17999 % 251)
+                        throw Error("Buffered binary payload was corrupted");
+                    ctx.res = { files: [{ name: "raw.bin", req: { url } }] };
+                    return;
+                }
+                const reply = await fetch("/api", {headers: {"Accept": "application/json", "X-Fixture": "fetch"}});
+                const data = await reply.json();
+                const value = await new Promise((resolve, reject) => {
+                    const xhr = new XMLHttpRequest();
+                    xhr.open("GET", new URL("/xhr", ctx.req.url));
+                    xhr.responseType = "json";
+                    xhr.setRequestHeader("X-Fixture", "xhr");
+                    xhr.addEventListener("load", () => resolve(xhr.response.name));
+                    xhr.addEventListener("error", reject);
+                    xhr.send();
+                });
+                ctx.res = { files: [
+                    { name: data.name + value, size: 125, req: { url: ctx.req.url,
+                        extra: { header: { "User-Agent": "Fixture Client", "Cookie": "" } } } },
+                    { name: "restricted", req: { url: ctx.req.url + "/restricted",
+                        extra: { header: { "Authorization": "private" } } } }
+                ] };
+            });
+            """);
+    }
+    int calls = 0;
+    var fetched = await GopeedResolver.Preview(file, "https://example.invalid/demo", (address, method, headers, _) =>
+    {
+        calls++;
+        Assert(address.Host == "example.invalid" && method == HttpMethod.Get, "Only approved Gopeed origin reached");
+        var fetch = address.AbsolutePath == "/api";
+        Assert(headers["x-fixture"] == (fetch ? "fetch" : "xhr"), "Fetch and XHR forward custom headers");
+        return Task.FromResult(new GopeedFetchReply(200, address.AbsoluteUri, "application/json",
+            fetch ? """{"name":"fetch"}""" : """{"name":"xhr"}"""));
+    }, default);
+    Assert(calls == 2 && fetched is [{ Name: "fetchxhr", Size: 125, TransferIssue: null }, { Name: "restricted", TransferIssue: not null }],
+        "Gopeed fetch, XHR and per-file settings were validated independently");
+    Assert(fetched[0].DownloadHeaders?["user-agent"] == "Fixture Client" &&
+        fetched[0].DownloadHeaders?.ContainsKey("Cookie") == false && fetched[1].DownloadHeaders is null,
+        "Only validated headers are retained");
+    Assert(!System.Text.Json.JsonSerializer.Serialize(fetched).Contains("Fixture Client", StringComparison.Ordinal),
+        "Header values are excluded from the preview response");
+    var rawBytes = Enumerable.Range(0, 18000).Select(index => (byte)(index % 251)).ToArray();
+    int byteRequests = 0;
+    var rawFiles = await GopeedResolver.Preview(file, "https://example.invalid/binary", (address, method, headers, _) =>
+    {
+        Assert(address == new Uri("https://example.invalid/bytes") && method == HttpMethod.Get &&
+            headers["range"] == "bytes=0-17999", "The binary reader preserved the bounded same-origin Range request");
+        byteRequests++;
+        return Task.FromResult(new GopeedFetchReply(206, address.AbsoluteUri, "application/octet-stream", "", Binary: rawBytes));
+    }, default);
+    Assert(byteRequests == 2 && rawFiles is [{ Name: "raw.bin", GeneratedLocally: true, Size: 18000 }] &&
+        rawFiles[0].GeneratedContent!.SequenceEqual(rawBytes), "Binary plugin response was consumed through a stream without text conversion");
+    try
+    {
+        GopeedFetch.RequestHeaders("""{"Host":"other.invalid"}""");
+        throw new InvalidOperationException("Gopeed accepted a routing header.");
+    }
+    catch (FormatException) { }
+
+    using (var zip = ZipFile.Open(file, ZipArchiveMode.Update))
+    {
+        zip.GetEntry("index.js")!.Delete();
+        using var script = new StreamWriter(zip.CreateEntry("index.js").Open());
+        script.Write("""
+            gopeed.events.onResolve(async ctx => {
+                const suffix = new Blob([new Uint8Array([10, 0, 255])]);
+                const blob = new Blob(["ä", suffix], {type: "Application/Octet-Stream"});
+                if (blob.type !== "application/octet-stream" || blob.size !== 5 || await blob.slice(0, 2).text() !== "ä")
+                    throw Error("Invalid Blob support");
+                const decoder = new TextDecoder();
+                if (decoder.decode(new Uint8Array([0xEF, 0xBB]), {stream: true}) !== "" ||
+                    decoder.decode(new Uint8Array([0xBF, 0xC3]), {stream: true}) !== "" ||
+                    decoder.decode(new Uint8Array([0xA4])) !== "ä")
+                    throw Error("Streaming UTF-8 or BOM handling failed");
+                const encoder = new TextEncoder();
+                let sizeRejected = false;
+                try { await gopeed.runtime.blob.createObjectURL(() => blob.stream(), {size: 6}); }
+                catch (error) { sizeRejected = error instanceof RangeError; }
+                if (!sizeRejected) throw Error("Declared size mismatch went unnoticed");
+                if (ctx.req.url.endsWith("/stream")) {
+                    let ran = false;
+                    const cancelled = setTimeout(() => { ran = true; }, 1);
+                    clearTimeout(cancelled);
+                    if (await new Promise(resolve => setTimeout(resolve, 15, "ready")) !== "ready" || ran)
+                        throw Error("The plugin timer did not resolve its argument or cancel the prior callback");
+                    const url = await gopeed.runtime.blob.createObjectURL(async ({offset, end}) => {
+                        if (offset !== 0 || end !== -1) throw Error("Unexpected stream range");
+                        const reader = blob.stream().getReader();
+                        return new ReadableStream({
+                            async start(controller) {
+                                controller.enqueue(encoder.encode("test:"));
+                                const {value} = await reader.read();
+                                controller.enqueue(value);
+                                if (!(await reader.read()).done) throw Error("Extra data");
+                                reader.releaseLock();
+                                controller.close();
+                            }
+                        });
+                    }, {size: 10});
+                    ctx.res = { files: [{ name: "stream.bin", req: {url} }] };
+                    return;
+                }
+                const url = ctx.req.url.endsWith("/invalid") ? "gblob://multitunneldl/invalid" :
+                    await gopeed.runtime.blob.createObjectURL(blob);
+                ctx.res = { files: [{ name: "local.bin", req: { url } }] };
+            });
+            """);
+    }
+    var generated = (await GopeedResolver.Preview(file, "https://example.invalid/demo")).Single();
+    var generatedPath = Path.Combine(directory, "generated.bin");
+    await GopeedResolver.SaveGeneratedFile(generated, generatedPath, default);
+    Assert(generated is { GeneratedLocally: true, Size: 5 } && File.ReadAllBytes(generatedPath).SequenceEqual(new byte[] { 195, 164, 10, 0, 255 }),
+        "The plugin Blob was saved byte-for-byte without requesting a URL");
+    var streamed = (await GopeedResolver.Preview(file, "https://example.invalid/stream")).Single();
+    Assert(streamed is { Name: "stream.bin", GeneratedLocally: true, Size: 10 } &&
+        streamed.GeneratedContent!.SequenceEqual(new byte[] { 116, 101, 115, 116, 58, 195, 164, 10, 0, 255 }),
+        "The plugin opener filled a bounded asynchronous byte stream.");
+    try
+    {
+        await GopeedResolver.Preview(file, "https://example.invalid/invalid");
+        throw new InvalidOperationException("The plugin returned a Blob URL it did not register.");
+    }
+    catch (FormatException) { }
+    await CheckGopeedLifecycle(directory);
+}
+
+static async Task CheckGopeedLifecycle(string directory)
+{
+    var archive = Path.Combine(directory, "gopeed-hooks.zip");
+    using (var zip = ZipFile.Open(archive, ZipArchiveMode.Create))
+    {
+        using (var manifest = new StreamWriter(zip.CreateEntry("manifest.json").Open()))
+            manifest.Write("""
+                {"name":"hooks","version":"1","title":"Hooks","scripts":[
+                  {"event":"onStart","entry":"hooks.js","match":{"urls":["https://example.invalid/*"]}},
+                  {"event":"onError","entry":"hooks.js","match":{"labels":["ready"]}},
+                  {"event":"onDone","entry":"hooks.js","match":{"labels":["ready"]}}]}
+                """);
+        using var script = new StreamWriter(zip.CreateEntry("hooks.js").Open());
+        script.Write("""
+            gopeed.events.onStart(async ({task}) => {
+                const req = task.meta.req;
+                if (req.rawUrl !== "https://source.invalid/entry") throw Error("Missing original source");
+                await req.setHeaders({"X-Test": "new value"});
+                await req.putLabel("ready", "1");
+                await req.setUrl(req.url.endsWith("/unsafe") ? "https://outside.invalid/file" : "/refreshed?token=fixture");
+            });
+            gopeed.events.onError(async ({task}) => {
+                if (task.meta.req.url !== "https://example.invalid/refreshed?token=fixture" || task.meta.req.labels.ready !== "1")
+                    throw Error("Task did not receive its updated state");
+                await task.meta.req.putLabel("retried", "yes");
+                await task.continue();
+            });
+            gopeed.events.onDone(async ({task}) => {
+                await task.meta.req.putLabel("completed", "yes");
+            });
+            """);
+    }
+    await using var engine = new Engine(false, allowLocalTestProxy: false, offlineFixture: true);
+    var manifestData = (await engine.ImportGopeedManifests(archive, default)).Single();
+    var binding = new PluginJobBinding(archive, manifestData.Id, manifestData.Sha256, "route", [],
+        SourceUrl: "https://source.invalid/entry");
+    var started = await Run("onStart", "/file", binding);
+    Assert(started.TransferUrl == "https://example.invalid/refreshed?token=fixture" &&
+        started.Headers?["X-Test"] == "new value" && started.Labels?["ready"] == "1" && !started.Retry,
+        "Gopeed onStart changes labels, safe headers and relative transfer URLs.");
+    binding = binding with { TransferUrl = started.TransferUrl, Headers = started.Headers, Labels = started.Labels! };
+    var retry = await Run("onError", "/file", binding);
+    Assert(retry.Retry && retry.Labels?["retried"] == "yes" && retry.TransferUrl is null,
+        "Gopeed onError reads previous job changes and requests a retry.");
+    var done = await Run("onDone", "/file", binding);
+    Assert(!done.Retry && done.Labels?["completed"] == "yes" && done.Headers is null,
+        "Gopeed onDone records labels.");
+    try
+    {
+        await Run("onStart", "/unsafe", binding with { TransferUrl = null });
+        throw new InvalidOperationException("A Gopeed hook redirected an existing job to another host.");
+    }
+    catch (FormatException) { }
+
+    Task<PluginScriptResult> Run(string hook, string path, PluginJobBinding job) =>
+        GopeedResolver.Execute(archive, "https://example.invalid" + path, null, default, null,
+            (_, _, _) => new PluginStorageSession([], _ => { }, "fixture"),
+            new PluginTaskContext(hook, "job", "test", "demo.bin", 32, "", job));
+}
+
+static async Task VerifyDeferredDispatch(string directory)
+{
+    byte[] archivePayload;
+    byte[] tarPayload;
+    using (var buffer = new MemoryStream())
+    {
+        using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
+        using (var entry = new StreamWriter(zip.CreateEntry("readme.txt").Open())) entry.Write("fixture");
+        archivePayload = buffer.ToArray();
+    }
+    using (var buffer = new MemoryStream())
+    {
+        using (var tar = new System.Formats.Tar.TarWriter(buffer, leaveOpen: true))
+        using (var content = new MemoryStream("tar fixture"u8.ToArray()))
+            tar.WriteEntry(new System.Formats.Tar.PaxTarEntry(System.Formats.Tar.TarEntryType.RegularFile, "readme.txt") { DataStream = content });
+        tarPayload = buffer.ToArray();
+    }
+    using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(18));
+    using var first = new TcpListener(IPAddress.Loopback, 0) { ExclusiveAddressUse = true };
+    using var second = new TcpListener(IPAddress.Loopback, 0) { ExclusiveAddressUse = true };
+    using var direct = new TcpListener(IPAddress.Loopback, 0) { ExclusiveAddressUse = true };
+    first.Start();
+    second.Start();
+    direct.Start();
+    var mockFirst = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var mockSecond = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var mockDeferred = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var mockDirect = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var releaseFirst = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var releaseSecond = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var mockHeld = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    var releaseHeld = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    int pingedFirst = 0, pingedSecond = 0;
+    int debridFirst = 0, debridSecond = 0;
+    var requests1 = Serve(first);
+    var requests2 = Serve(second);
+    var requestsDirect = Serve(direct);
+    var fresh = new State { TorrentTrackerDefaultsSeeded = true, TorrentTrackerExtraSourcesSeeded = true,
+        Settings = new Settings { Parallel = 2, Direct = true, Folder = Path.Combine(directory, "files") } };
+    fresh.Profiles.Add(MakeRoute("local1", first, "198.51.100.1", 1));
+    fresh.Profiles.Add(MakeRoute("local2", second, "198.51.100.2", 2));
+    fresh.Profiles.Add(MakeRoute("shared-ip", first, "198.51.100.1", 3));
+    fresh.Accounts.Add(new("Debrid fixture", "debrid-link", "local2", "fixture-token", "", [], "premium", 2, true, "")
+    {
+        CheckedAt = DateTimeOffset.UtcNow, DetectedPlan = "premium", DetectedDomains = ["routed.invalid"]
+    });
+    fresh.RouteCompletions.Add(new("local1", "198.51.100.1", "fixture.invalid", DateTimeOffset.UtcNow.AddHours(-25), null));
+    fresh.RouteCompletions.Add(new("local2", "198.51.100.2", "other.invalid", DateTimeOffset.UtcNow.AddHours(-1), null));
+    Storage.Save(fresh);
+    await using var engine = new Engine(false, allowLocalTestProxy: true);
+
+    try
+    {
+        var inspection = await engine.PrepareDownloads([
+            new("http://fixture.invalid/probe-file"), new("http://fixture.invalid/probe-login"),
+            new("http://fixture.invalid/probe-range"), new("http://fixture.invalid/probe-redirect")
+        ], stop.Token);
+        var online = await engine.CheckIntakeFile(inspection[0], "local1", null, stop.Token);
+        var offline = await engine.CheckIntakeFile(inspection[0], "local2", null, stop.Token);
+        var auth = await engine.CheckIntakeFile(inspection[1], "local1", null, stop.Token);
+        var ranged = await engine.CheckIntakeFile(inspection[2], "local1", null, stop.Token);
+        var redirected = await engine.CheckIntakeFile(inspection[3], "local1", null, stop.Token);
+        Assert(online is { Status: "available", Name: "report.zip", Length: 723, Hoster: "fixture.invalid" } &&
+            offline.Status == "unavailable", "Metadata follows the selected profile without falling back");
+        Assert(auth.Status == "authentication" && ranged is { Status: "available", Length: 1024 } &&
+            redirected is { Status: "available", Name: "report.zip" }, "Login, one-byte Range and redirect handled");
+        Assert(engine.Snapshot().Jobs.Length == 0, "File inspection never enqueues a download");
+        var providerDraft = (await engine.PrepareDownloads([new("https://routed.invalid/report.bin")], stop.Token)).Single();
+        var providerRoute = engine.PlanDownloads([providerDraft]).Single().Routes.First(route => route.Account == "Debrid fixture");
+        Assert(providerRoute.Id == "local2" && providerRoute.AccountProvider == "debrid-link", "Debrid-Link is offered on its pinned account route");
+        Assert((await engine.CheckIntakeFile(providerDraft, "local1", providerRoute.Account, stop.Token)).Status == "waiting",
+            "A different route cannot be used with this account");
+        await engine.CheckIntakeFile(providerDraft, "local2", providerRoute.Account, stop.Token);
+        Assert(debridFirst == 0 && debridSecond == 1, "Debrid-Link metadata contacts its HTTPS endpoint through the selected route only");
+        var drafts = await engine.PrepareDownloads([
+            new("http://fixture.invalid/first.bin"), new("http://fixture.invalid/second.bin"), new("http://fixture.invalid/deferred.bin")
+        ], stop.Token);
+        var planned = engine.PlanDownloads(drafts).Select(row => row.SuggestedRoute).ToArray();
+        Assert(planned.SequenceEqual(["local1", "local2", null]), "Two pinned rows and one deferred");
+        engine.SetRouteLogging("local1", "links");
+        engine.QueuePreparedDownloads(drafts, planned);
+        engine.Queue(true);
+        await Task.WhenAll(mockFirst.Task, mockSecond.Task).WaitAsync(stop.Token);
+        var shared = engine.RouteLog("shared-ip").Exits.Single();
+        Assert(shared.Hosts.Single() is { Host: "fixture.invalid", Active: 1, Completed24Hours: 0 } &&
+            shared.Active.Single().ProfileId == "local1", "Two profiles on one exit share active usage and the expired completion is excluded");
+        var other = await engine.PrepareDownloads([new("http://other.invalid/next.bin")], stop.Token);
+        Assert(engine.PlanDownloads(other).Single().Routes.First(item => item.Id == "local1").Usage is
+            { Active: 0, Completed24Hours: 0 }, "An active host does not occupy the exit for a different host");
+        Assert(!mockDeferred.Task.IsCompleted && engine.Snapshot().Jobs.Last().Status == "Wartet", "Deferred transfer was held while both slots were busy");
+        releaseFirst.SetResult();
+        await mockDeferred.Task.WaitAsync(stop.Token);
+        releaseSecond.SetResult();
+        await engine.RunUntilIdle(stop.Token);
+        Assert(engine.Snapshot().Jobs.All(job => job.Status == "Fertig"), "All three payloads finished");
+        Assert(engine.Snapshot().Jobs.Last().LastRouteId == "local1", "Deferred transfer used the route whose slot freed");
+        var logged = engine.RouteLog("local1").Exits.Single();
+        Assert(logged.Hosts.Single() is { Active: 0, Completed24Hours: 2 } &&
+            logged.Links.Length == 2 && logged.Links.All(entry => entry.Link!.StartsWith("http://fixture.invalid/")),
+            "Successful transfers count twice and log the original URLs in link mode");
+        Assert(Storage.Read().RouteCompletions.Single(entry => entry.ProfileId == "local2" && entry.Host == "fixture.invalid").Link is null,
+            "Count mode does not persist links");
+        var next = await engine.PrepareDownloads([new("http://fixture.invalid/new.bin")], stop.Token);
+        Assert(engine.PlanDownloads(next).Single().SuggestedRoute == "local2", "A less-used exit is preferred for the same host");
+        engine.SetRouteLogging("local1", "counts");
+        Assert(Storage.Read().RouteCompletions.Where(entry => entry.ProfileId == "local1").All(entry => entry.Link is null),
+            "Changing to count mode removes previously recorded links");
+        engine.SetRouteLogging("local1", "off");
+        Assert(Storage.Read().RouteCompletions.All(entry => entry.ProfileId != "local1"), "Profile opt-out deletes its history");
+        engine.SetRoutingSafety(true, true, false);
+        engine.SetDirectService("http", true);
+        var windowsUrl = $"http://127.0.0.1:{((IPEndPoint)direct.LocalEndpoint).Port}/direct.bin";
+        var windows = await engine.PrepareDownloads([new(windowsUrl)], stop.Token);
+        var windowsPlan = engine.PlanDownloads(windows).Single();
+        Assert(windowsPlan.Routes.Last().Id == Engine.DirectRoute && windowsPlan.SuggestedRoute != Engine.DirectRoute,
+            "Windows route is last and never preselected");
+        engine.QueuePreparedDownloads(windows, [Engine.DirectRoute]);
+        await mockDirect.Task.WaitAsync(stop.Token);
+        await engine.RunUntilIdle(stop.Token);
+        Assert(engine.Snapshot().Jobs.Last() is { Status: "Fertig", LastRouteId: Engine.DirectRoute }, "Explicit Windows HTTP job completed locally");
+        var settings = engine.GetSettings();
+        settings.RouteLogging = "off";
+        Assert(settings.ProbeIntervalMinutes == 10 && settings.SpeedProbeIntervalMinutes == 60 && settings.SpeedProbeMiB == 2,
+            "Automatic measurement defaults are 10 min, 60 min and 2 MiB");
+        settings.ProbeIntervalMinutes = 0;
+        settings.SpeedProbeIntervalMinutes = 0;
+        settings.SpeedProbeMiB = 3;
+        settings.ProbeUrl = "http://fixture.invalid/probe-ping";
+        engine.Configure(settings);
+        Assert(Storage.Read().RouteCompletions.Count == 0, "Global opt-out clears the route log");
+        Assert(Storage.Read().Settings is { ProbeIntervalMinutes: 0, SpeedProbeIntervalMinutes: 0, SpeedProbeMiB: 3 },
+            "Timers and sample size are saved independently");
+        await engine.ProbeProfiles(["local2", "shared-ip"], cancellation: stop.Token);
+        Assert(pingedFirst == 1 && pingedSecond == 1 &&
+            engine.Snapshot().Profiles.Count(profile => profile.Health == "Erreichbar") == 2,
+            "Manual ping checks precisely the selected profiles with the timers off");
+
+        engine.Queue(false);
+        var intake = await engine.AnalyzeDownloads(Engine.ParseIntakeText(
+            "A (http://fixture.invalid/package-one.bin) and <http://fixture.invalid/package-two.bin>\n" +
+            "http://fixture.invalid/package-one.bin\nnot a URL\nhttps://www.youtube.com/watch?v=test"), stop.Token);
+        Assert(intake.Downloads.Length == 2 && intake.Issues.Select(issue => issue.Position).SequenceEqual([3, 4, 5]),
+            "Mixed text intake preserves valid unique rows and reports their invalid neighbours");
+        string packageRoot = Path.Combine(directory, "packages");
+        var batch = new DownloadBatchOptions("Fixture", packageRoot, true, "{index}-{name}{ext}", "test", 1, true);
+        Assert(engine.PreviewDownloadName(intake.Downloads[0], "server.dat", batch, 1) == "01-server.dat", "Name preview uses resolved file name");
+        engine.QueuePreparedDownloads(intake.Downloads, ["local1", "local2"], batch);
+        var package = engine.ListTasks("paused").Where(item => item.Package == "Fixture").ToArray();
+        Assert(package.Length == 2 && package.All(item => item.Priority == 1), "Both entries and priority persist paused");
+        engine.SetTaskChecksum(package[0].Id, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData("TEST"u8)));
+        engine.SetTaskChecksum(package[1].Id, "CRC32:00000000");
+        var act = engine.TaskBatchAction([package[0].Id, "missing"], "resume");
+        Assert(act.Changed == 1 && act.Skipped.Length == 1, "Batch controls report partial changes");
+        while (engine.TaskDetails(package[0].Id).Task.Status is "waiting" or "running")
+            await Task.Delay(25, stop.Token);
+        var completed = engine.TaskDetails(package[0].Id);
+        Assert(completed.Task.Status == "finished" && completed.CanDeleteOutput && completed.Task.CompletedAt is not null &&
+            completed.Comment == "test" && completed.Checksum is { Algorithm: "SHA256", Matches: true } &&
+            completed.Output == Path.Combine(packageRoot, "Fixture", "01-package-one.bin") &&
+            File.ReadAllText(completed.Output) == "TEST" && engine.TaskDetails(package[1].Id).Task.Status == "paused",
+            "Individual resume, package destination, final naming, ownership and companion pause");
+        Assert(engine.TaskStatistics(package[0].Id) is { Samples: [{ Bytes: 4 }], PeakRate: > 0 },
+            "A short transfer has a persisted finish sample");
+        engine.DeleteOwnedTaskOutput(package[0].Id);
+        Assert(!File.Exists(completed.Output), "Explicit owned output removal deletes the fixture");
+        engine.TaskBatchAction([package[1].Id], "resume");
+        while (engine.TaskDetails(package[1].Id).Task.Status is "waiting" or "running")
+            await Task.Delay(25, stop.Token);
+        var mismatch = engine.TaskDetails(package[1].Id);
+        Assert(mismatch.Task.Status == "failed" && mismatch.Checksum is { Algorithm: "CRC32", Matches: false } &&
+            mismatch.Output is null && !Directory.GetFiles(Path.Combine(packageRoot, "Fixture")).Any(),
+            "Mismatched checksum leaves no final or partial output");
+        var directJob = engine.ListTasks("finished").Single(item => item.Route == Engine.DirectRoute);
+        Assert((await engine.CheckTaskChecksum(directJob.Id, stop.Token)) is { Algorithm: "CRC32", Matches: null },
+            "Manual checksum works without an expected value");
+        var oldOutput = engine.TaskDetails(directJob.Id).Output;
+        engine.JobAction(directJob.Id, "remove");
+        Assert(File.Exists(oldOutput), "Removing a finished task preserves its output by default");
+        string extracts = Path.Combine(directory, "automatic-extract");
+        engine.SaveArchiveOptions(new(Folder: extracts), automatic: true);
+        var archives = await engine.PrepareDownloads([new("http://fixture.invalid/extract.zip"), new("http://fixture.invalid/preserve.zip")], stop.Token);
+        engine.QueuePreparedDownloads([archives[0]], ["local1"], new(StartPaused: true));
+        engine.QueuePreparedDownloads([archives[1]], ["local2"], new(StartPaused: true, AutoExtractZip: false));
+        var archiveJobs = engine.ListTasks("paused").Where(item => item.Name is "extract.zip" or "preserve.zip").ToArray();
+        foreach (var task in archiveJobs)
+        {
+            engine.TaskBatchAction([task.Id], "resume");
+            while (engine.TaskDetails(task.Id) is { Task.Status: "waiting" or "running" } or { Archive.Status: "waiting" or "running" })
+                await Task.Delay(25, stop.Token);
+        }
+        var extractedTask = engine.TaskDetails(archiveJobs.Single(item => item.Name == "extract.zip").Id);
+        var plainTask = engine.TaskDetails(archiveJobs.Single(item => item.Name == "preserve.zip").Id);
+        Assert(extractedTask.Archive is { Status: "finished", Files: 1 } && File.Exists(extractedTask.Output) &&
+            File.ReadAllText(Path.Combine(extracts, "extract", "readme.txt")) == "fixture" &&
+            plainTask.Archive is null && File.Exists(plainTask.Output),
+            "ZIP automation follows the default, honors each import override, and retains source data");
+
+        engine.SaveArchiveOptions(engine.ArchiveOptions(), additionalFormats: true);
+        var additional = await engine.PrepareDownloads([new("http://fixture.invalid/extract-tar.tar"), new("http://fixture.invalid/preserve-tar.tar")], stop.Token);
+        engine.QueuePreparedDownloads([additional[0]], ["local1"], new(StartPaused: true));
+        engine.QueuePreparedDownloads([additional[1]], ["local1"], new(StartPaused: true, AutoExtractZip: false));
+        foreach (var task in engine.ListTasks("paused").Where(item => item.Name is "extract-tar.tar" or "preserve-tar.tar"))
+        {
+            engine.TaskBatchAction([task.Id], "resume");
+            while (engine.TaskDetails(task.Id) is { Task.Status: "waiting" or "running" } or { Archive.Status: "waiting" or "running" })
+                await Task.Delay(25, stop.Token);
+            var details = engine.TaskDetails(task.Id);
+            Assert(task.Name == "extract-tar.tar"
+                ? details.Archive is { Status: "finished", Folder: { } target, Files: 1 } && File.ReadAllText(Path.Combine(target, "readme.txt")) == "tar fixture"
+                : details.Archive is null && File.Exists(details.Output),
+                "Additional archive automation is opt-in and preserves the per-batch override");
+        }
+
+        var collisionRoot = Path.Combine(directory, "collision");
+        Directory.CreateDirectory(collisionRoot);
+        var occupied = Path.Combine(collisionRoot, "same.bin");
+        await File.WriteAllTextAsync(occupied, "old", stop.Token);
+        var conflictDraft = (await engine.PrepareDownloads([new("http://fixture.invalid/collision.bin")], stop.Token)).Single();
+        engine.QueuePreparedDownloads([conflictDraft], ["local1"],
+            new(Folder: collisionRoot, NamePattern: "same.bin", StartPaused: true, DownloadLimitKiB: 64, DestinationPolicy: "ask"));
+        var conflictId = engine.ListTasks("paused").Single(job => job.Name == "same.bin").Id;
+        engine.JobAction(conflictId, "resume");
+        while (engine.TaskDetails(conflictId).Task.Status is "waiting" or "running") await Task.Delay(25, stop.Token);
+        Assert(engine.TaskDetails(conflictId) is { Task.Status: "conflict", PendingOutputName: "same.bin", DownloadLimitKiB: 64 } &&
+            File.ReadAllText(occupied) == "old", "Conflict retains the downloaded payload and leaves the existing file untouched");
+        var resolved = await engine.ResolveDestinationConflict(conflictId, "rename");
+        Assert(resolved.Task.Status == "finished" && File.ReadAllText(resolved.Output!) == "TEST" && File.ReadAllText(occupied) == "old",
+            "The staged payload can be saved without a second transfer");
+        var firstOwner = await TransferCollision("replace-first", "ask");
+        var firstReplacement = await engine.ResolveDestinationConflict(firstOwner, "replace");
+        Assert(firstReplacement.Output == occupied && File.ReadAllText(occupied) == "TEST", "Confirmed replacement installs the verified staging file");
+        var nextOwner = await TransferCollision("replace-second", "ask");
+        await engine.ResolveDestinationConflict(nextOwner, "replace");
+        Assert(string.IsNullOrEmpty(engine.TaskDetails(firstOwner).Output), "A completed job no longer owns an output replaced by another job");
+        var skipped = await TransferCollision("skip", "skip");
+        Assert(engine.TaskDetails(skipped).Task.Status == "skipped" && File.ReadAllText(occupied) == "TEST",
+            "Skipping a collision leaves the existing destination intact");
+
+        async Task<string> TransferCollision(string source, string policy)
+        {
+            var draft = (await engine.PrepareDownloads([new($"http://fixture.invalid/collision.bin?case={source}")], stop.Token)).Single();
+            engine.QueuePreparedDownloads([draft], ["local1"],
+                new(Folder: collisionRoot, NamePattern: "same.bin", StartPaused: true, DestinationPolicy: policy));
+            var id = engine.ListTasks("paused").Single(job => job.Name == "same.bin").Id;
+            engine.JobAction(id, "resume");
+            while (engine.TaskDetails(id).Task.Status is "waiting" or "running") await Task.Delay(25, stop.Token);
+            return id;
+        }
+
+        var ordered = await engine.PrepareDownloads([new("http://fixture.invalid/mark.bin"), new("http://fixture.invalid/behind.bin")], stop.Token);
+        engine.QueuePreparedDownloads(ordered, ["local1", "local2"]);
+        var marker = engine.ListTasks("waiting").Single(job => job.Name == "mark.bin");
+        var behind = engine.ListTasks("waiting").Single(job => job.Name == "behind.bin");
+        engine.StopAfterTask(marker.Id);
+        await engine.RunUntilIdle(stop.Token);
+        Assert(engine.TaskDetails(marker.Id).Task.Status == "finished" && engine.TaskDetails(behind.Id).Task.Status == "waiting" &&
+            engine.QueueControl() is { Started: false, StopAfter: null } && Storage.Read().QueueHeld,
+            "The queue persists a reached stop marker and keeps subsequent jobs waiting");
+        engine.PauseActiveQueue();
+        await engine.RunUntilIdle(stop.Token);
+        Assert(engine.TaskDetails(behind.Id).Task.Status == "finished" && !Storage.Read().QueueHeld, "Starting clears the persisted hold");
+
+        engine.Queue(false);
+        var items = await engine.PrepareDownloads([new("http://fixture.invalid/planned.bin"), new("http://fixture.invalid/held.bin")], stop.Token);
+        var due = DateTimeOffset.UtcNow.AddHours(2);
+        engine.QueuePreparedDownloads([items[0]], ["local1"], new(NotBefore: due));
+        engine.QueuePreparedDownloads([items[1]], ["local2"]);
+        var plannedTask = engine.ListTasks("waiting").Single(item => item.Name == "planned.bin");
+        var held = engine.ListTasks("waiting").Single(item => item.Name == "held.bin");
+        engine.Queue(true);
+        await mockHeld.Task.WaitAsync(stop.Token);
+        Assert(engine.TaskDetails(plannedTask.Id) is { Task.Status: "waiting" } &&
+            engine.TaskDetails(plannedTask.Id).Task.NotBefore == due, "A future start remains queued while other tasks run");
+        engine.PauseActiveQueue();
+        while (engine.TaskDetails(held.Id).Task.Status == "running") await Task.Delay(25, stop.Token);
+        releaseHeld.TrySetResult();
+        Assert(engine.TaskDetails(held.Id).Task.Status == "paused" && Storage.Read().QueueHeld, "Pausing all stops the active payload and saves the hold");
+        engine.JobAction(plannedTask.Id, "resume");
+        while (engine.TaskDetails(plannedTask.Id).Task.Status is "waiting" or "running") await Task.Delay(25, stop.Token);
+        Assert(engine.TaskDetails(plannedTask.Id).Task.Status == "finished" && !engine.QueueControl().Started, "Explicit start overrides the scheduled time for one currently authorized task");
+    }
+    finally
+    {
+        await stop.CancelAsync();
+        await Task.WhenAll(requests1, requests2, requestsDirect);
+    }
+
+    async Task Serve(TcpListener proxy)
+    {
+        try
+        {
+            while (!stop.IsCancellationRequested)
+            {
+                using var client = await proxy.AcceptTcpClientAsync(stop.Token);
+                using var stream = client.GetStream();
+                using var reader = new StreamReader(stream, Encoding.ASCII, leaveOpen: true);
+                var request = await reader.ReadLineAsync(stop.Token) ?? "";
+                bool range = false;
+                while (await reader.ReadLineAsync(stop.Token) is { Length: > 0 } header)
+                    range |= header.Equals("Range: bytes=0-0", StringComparison.OrdinalIgnoreCase);
+                if (request.StartsWith("CONNECT debrid-link.com:443 ", StringComparison.Ordinal))
+                {
+                    if (ReferenceEquals(proxy, first)) Interlocked.Increment(ref debridFirst);
+                    if (ReferenceEquals(proxy, second)) Interlocked.Increment(ref debridSecond);
+                    await stream.WriteAsync("HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"u8.ToArray(), stop.Token);
+                    continue;
+                }
+                if (request.Contains("/probe-", StringComparison.Ordinal))
+                {
+                    if (request.Contains("/probe-ping", StringComparison.Ordinal))
+                    {
+                        if (ReferenceEquals(proxy, first)) Interlocked.Increment(ref pingedFirst);
+                        if (ReferenceEquals(proxy, second)) Interlocked.Increment(ref pingedSecond);
+                    }
+                    var headers = request switch
+                    {
+                        _ when request.Contains("/probe-ping", StringComparison.Ordinal) => "204 No Content\r\n",
+                        _ when request.Contains("/probe-login", StringComparison.Ordinal) => "401 Unauthorized\r\n",
+                        _ when request.Contains("/probe-redirect", StringComparison.Ordinal) => "302 Found\r\nLocation: /probe-file\r\n",
+                        _ when request.Contains("/probe-range", StringComparison.Ordinal) && !range => "405 Method Not Allowed\r\n",
+                        _ when request.Contains("/probe-range", StringComparison.Ordinal) =>
+                            "206 Partial Content\r\nContent-Type: application/octet-stream\r\nContent-Range: bytes 0-0/1024\r\nContent-Length: 1\r\n",
+                        _ when ReferenceEquals(proxy, second) => "404 Not Found\r\n",
+                        _ => "200 OK\r\nContent-Disposition: attachment; filename=report.zip\r\nContent-Length: 723\r\n"
+                    };
+                    await stream.WriteAsync(Encoding.ASCII.GetBytes("HTTP/1.1 " + headers + "Connection: close\r\n\r\n"), stop.Token);
+                    continue;
+                }
+                if (request.Contains("/extract.zip", StringComparison.Ordinal) || request.Contains("/preserve.zip", StringComparison.Ordinal))
+                {
+                    await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Length: {archivePayload.Length}\r\nConnection: close\r\n\r\n"), stop.Token);
+                    await stream.WriteAsync(archivePayload, stop.Token);
+                    continue;
+                }
+                if (request.Contains("/extract-tar.tar", StringComparison.Ordinal) || request.Contains("/preserve-tar.tar", StringComparison.Ordinal))
+                {
+                    await stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Length: {tarPayload.Length}\r\nConnection: close\r\n\r\n"), stop.Token);
+                    await stream.WriteAsync(tarPayload, stop.Token);
+                    continue;
+                }
+                if (request.Contains("/first.bin", StringComparison.Ordinal))
+                {
+                    mockFirst.TrySetResult();
+                    await releaseFirst.Task.WaitAsync(stop.Token);
+                }
+                else if (request.Contains("/second.bin", StringComparison.Ordinal))
+                {
+                    mockSecond.TrySetResult();
+                    await releaseSecond.Task.WaitAsync(stop.Token);
+                }
+                else if (request.Contains("/deferred.bin", StringComparison.Ordinal)) mockDeferred.TrySetResult();
+                else if (request.Contains("/direct.bin", StringComparison.Ordinal)) mockDirect.TrySetResult();
+                else if (request.Contains("/held.bin", StringComparison.Ordinal))
+                {
+                    mockHeld.TrySetResult();
+                    await releaseHeld.Task.WaitAsync(stop.Token);
+                    continue;
+                }
+                else if (request.Contains("/package-one.bin", StringComparison.Ordinal) ||
+                    request.Contains("/package-two.bin", StringComparison.Ordinal) || request.Contains("/collision.bin", StringComparison.Ordinal) ||
+                    request.Contains("/mark.bin", StringComparison.Ordinal) || request.Contains("/behind.bin", StringComparison.Ordinal) ||
+                    request.Contains("/planned.bin", StringComparison.Ordinal)) { }
+                else throw new InvalidOperationException($"Unexpected proxy request: {request}");
+                await stream.WriteAsync("HTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\nTEST"u8.ToArray(), stop.Token);
+            }
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
+    }
+
+    static Profile MakeRoute(string id, TcpListener listener, string address, int latency) =>
+        new(id, id, "http", $"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}")
+        {
+            Latency = latency, ExitAddress = address, ExitCheckedAt = DateTimeOffset.UtcNow
+        };
+}

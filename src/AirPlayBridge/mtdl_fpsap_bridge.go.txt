@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
+// This adapter is compiled inside the upstream doubletake module.
+// It is a local stdin/stdout service for one authentication session.
+// It neither opens network sockets nor captures the screen.
+package airplay
+
+import (
+    "crypto/rand"
+    "encoding/binary"
+    "errors"
+    "io"
+)
+
+func mtdlFrameRead(input io.Reader, kind byte, size int) ([]byte,error) {
+    var header [5]byte
+    if _,err:=io.ReadFull(input,header[:]);err!=nil{return nil,err}
+    if header[0]!=kind || binary.LittleEndian.Uint32(header[1:])!=uint32(size){
+        return nil,errors.New("unexpected frame in FairPlay session")
+    }
+    body:=make([]byte,size)
+    _,err:=io.ReadFull(input,body)
+    return body,err
+}
+func mtdlFrameWrite(output io.Writer, kind byte, body []byte) error {
+    var header [5]byte
+    header[0]=kind
+    binary.LittleEndian.PutUint32(header[1:],uint32(len(body)))
+    if err:=mtdlWriteAll(output,header[:]);err!=nil{return err}
+    return mtdlWriteAll(output,body)
+}
+func mtdlWriteAll(output io.Writer, data []byte) error {
+    for len(data)>0{
+        n,err:=output.Write(data)
+        if err!=nil{return err}
+        if n<=0{return io.ErrShortWrite}
+        data=data[n:]
+    }
+    return nil
+}
+
+// ServeMTDLFairPlay delegates all SAP cryptographic operations to the
+// session-aware library code. The caller provides its own random media key
+// only after the receiver has confirmed the fresh authentication response.
+func ServeMTDLFairPlay(input io.Reader,output io.Writer) error {
+    session,err:=newFPSAPSession(rand.Reader)
+    if err!=nil{return err}
+    if err=mtdlFrameWrite(output,1,session.message1());err!=nil{return err}
+    challenge,err:=mtdlFrameRead(input,2,142)
+    if err!=nil{return err}
+    defer clear(challenge)
+    answer,err:=session.exchangeM3(challenge)
+    if err!=nil{return err}
+    defer clear(answer)
+    if err=mtdlFrameWrite(output,3,answer);err!=nil{return err}
+    ack,err:=mtdlFrameRead(input,4,32)
+    if err!=nil{return err}
+    defer clear(ack)
+    if err=session.confirmM4(ack);err!=nil{return err}
+    key,err:=mtdlFrameRead(input,5,16)
+    if err!=nil{return err}
+    defer clear(key)
+    var raw [16]byte
+    copy(raw[:],key)
+    defer clear(raw[:])
+    wrapped,err:=session.wrapKey(raw,rand.Reader)
+    if err!=nil{return err}
+    defer clear(wrapped[:])
+    return mtdlFrameWrite(output,6,wrapped[:])
+}

@@ -1,0 +1,125 @@
+diff --git a/common/process/searcher_windows.go b/common/process/searcher_windows.go
+index 10dae39..49edee7 100644
+--- a/common/process/searcher_windows.go
++++ b/common/process/searcher_windows.go
+@@ -7,6 +7,7 @@ import (
+ 
+ 	"github.com/sagernet/sing-box/adapter"
+ 	E "github.com/sagernet/sing/common/exceptions"
++	N "github.com/sagernet/sing/common/network"
+ 	"github.com/sagernet/sing/common/winiphlpapi"
+ 
+ 	"golang.org/x/sys/windows"
+@@ -37,6 +38,17 @@ func (s *windowsSearcher) Close() error {
+ }
+ 
+ func (s *windowsSearcher) FindProcessInfo(ctx context.Context, network string, source netip.AddrPort, destination netip.AddrPort) (*adapter.ConnectionOwner, error) {
++	if N.NetworkName(network) == N.NetworkUDP {
++		pid, err := uniqueWindowsUDPOwner(source)
++		if err != nil {
++			return nil, err
++		}
++		path, err := getProcessPath(pid)
++		if err != nil {
++			return nil, err
++		}
++		return &adapter.ConnectionOwner{ProcessID: pid, ProcessPaths: []string{path}, UserId: -1}, nil
++	}
+ 	owner, err := winiphlpapi.FindSocketOwner(network, source, destination)
+ 	if err != nil {
+ 		return nil, err
+@@ -55,6 +67,42 @@ func (s *windowsSearcher) FindProcessInfo(ctx context.Context, network string, s
+ 	return &adapter.ConnectionOwner{ProcessID: owner.Pid, ProcessPaths: processPaths, UserId: -1}, nil
+ }
+ 
++// UDP owner rows expose the local address and port, but not the destination.
++// Wildcard and exact rows can both send this packet. Never pick the first PID.
++func uniqueWindowsUDPOwner(source netip.AddrPort) (uint32, error) {
++	var pid uint32
++	var ambiguous bool
++	add := func(address netip.Addr, port uint16, candidate uint32) {
++		if source.Port() == port && (address.Unmap() == source.Addr().Unmap() || address.IsUnspecified()) {
++			if candidate == 0 || (pid != 0 && pid != candidate) {
++				ambiguous = true
++			}
++			pid = candidate
++		}
++	}
++	if source.Addr().Unmap().Is4() {
++		rows, err := winiphlpapi.GetExtendedUdpTableOwnerModule()
++		if err != nil {
++			return 0, err
++		}
++		for _, row := range rows {
++			add(winiphlpapi.DwordToAddr(row.DwLocalAddr), winiphlpapi.DwordToPort(row.DwLocalPort), row.DwOwningPid)
++		}
++	}
++	// A dual-stack socket can send IPv4 as well.
++	rows, err := winiphlpapi.GetExtendedUdp6TableOwnerModule()
++	if err != nil {
++		return 0, err
++	}
++	for _, row := range rows {
++		add(netip.AddrFrom16(row.UcLocalAddr), winiphlpapi.DwordToPort(row.DwLocalPort), row.DwOwningPid)
++	}
++	if ambiguous || pid == 0 {
++		return 0, E.New("no unique UDP socket owner for ", source)
++	}
++	return pid, nil
++}
++
+ func getServiceDLLPath(serviceName string) (string, error) {
+ 	serviceKeyPath := `SYSTEM\CurrentControlSet\Services\` + serviceName
+ 	var lastErr error
+diff --git a/route/process_cache.go b/route/process_cache.go
+index cbdb9c3..356667d 100644
+--- a/route/process_cache.go
++++ b/route/process_cache.go
+@@ -2,12 +2,15 @@ package route
+ 
+ import (
+ 	"context"
++	"net"
+ 	"net/netip"
+ 	"slices"
+ 	"strings"
+ 
+ 	"github.com/sagernet/sing-box/adapter"
+ 	"github.com/sagernet/sing-box/common/process"
++	C "github.com/sagernet/sing-box/constant"
++	N "github.com/sagernet/sing/common/network"
+ )
+ 
+ type processCacheKey struct {
+@@ -22,6 +25,9 @@ type processCacheEntry struct {
+ }
+ 
+ func (r *Router) findProcessInfoCached(ctx context.Context, network string, source netip.AddrPort, destination netip.AddrPort) (*adapter.ConnectionOwner, error) {
++	if C.IsWindows && N.NetworkName(network) == N.NetworkUDP {
++		return process.FindProcessInfo(r.processSearcher, ctx, network, source, destination)
++	}
+ 	key := processCacheKey{
+ 		Network:     network,
+ 		Source:      source,
+@@ -91,5 +97,21 @@ func (r *Router) isLocalSource(source netip.Addr) bool {
+ 			}
+ 		}
+ 	}
++	if C.IsWindows {
++		// A Wintun adapter may receive its addresses after the default-interface
++		// snapshot was refreshed. Require a live local address before looking up a socket owner.
++		addresses, err := net.InterfaceAddrs()
++		if err != nil {
++			return false
++		}
++		for _, address := range addresses {
++			if prefix, ok := address.(*net.IPNet); ok {
++				ip, valid := netip.AddrFromSlice(prefix.IP)
++				if valid && ip.Unmap() == source.Unmap() {
++					return true
++				}
++			}
++		}
++	}
+ 	return false
+ }

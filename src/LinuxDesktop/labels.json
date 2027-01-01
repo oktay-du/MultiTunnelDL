@@ -1,0 +1,440 @@
+{
+  "downloads": [
+    "Downloads",
+    "Downloads",
+    "İndirmeler",
+    "التنزيلات"
+  ],
+  "routes": [
+    "Connections",
+    "Verbindungen",
+    "Bağlantılar",
+    "الاتصالات"
+  ],
+  "playlists": [
+    "TV & radio",
+    "TV & Radio",
+    "TV ve radyo",
+    "التلفزيون والراديو"
+  ],
+  "models": [
+    "AI & models",
+    "KI & Modelle",
+    "Yapay zekâ",
+    "الذكاء والنماذج"
+  ],
+  "settings": [
+    "Settings",
+    "Einstellungen",
+    "Ayarlar",
+    "الإعدادات"
+  ],
+  "tools": [
+    "shared tools",
+    "gemeinsame Werkzeuge",
+    "ortak araç",
+    "أدوات مشتركة"
+  ],
+  "checking": [
+    "Checking…",
+    "Wird geprüft …",
+    "Kontrol ediliyor…",
+    "جارٍ التحقق…"
+  ],
+  "running": [
+    "Running",
+    "Läuft",
+    "Çalışıyor",
+    "قيد التشغيل"
+  ],
+  "waiting": [
+    "Waiting",
+    "Wartet",
+    "Bekliyor",
+    "في الانتظار"
+  ],
+  "finished": [
+    "Completed",
+    "Abgeschlossen",
+    "Tamamlandı",
+    "مكتمل"
+  ],
+  "speed": [
+    "Speed",
+    "Geschwindigkeit",
+    "Hız",
+    "السرعة"
+  ],
+  "add": [
+    "New download",
+    "Neuer Download",
+    "Yeni indirme",
+    "تنزيل جديد"
+  ],
+  "enqueue": [
+    "Add to queue",
+    "Einreihen",
+    "Sıraya ekle",
+    "إضافة إلى القائمة"
+  ],
+  "route": [
+    "Download route",
+    "Downloadroute",
+    "İndirme rotası",
+    "مسار التنزيل"
+  ],
+  "queue": [
+    "Queue",
+    "Warteschlange",
+    "Kuyruk",
+    "قائمة الانتظار"
+  ],
+  "filter": [
+    "Filter…",
+    "Filtern …",
+    "Filtrele…",
+    "تصفية…"
+  ],
+  "folder": [
+    "Open folder",
+    "Ordner öffnen",
+    "Klasörü aç",
+    "فتح المجلد"
+  ],
+  "empty": [
+    "Your queue is empty",
+    "Die Warteschlange ist leer",
+    "Kuyruk boş",
+    "قائمة الانتظار فارغة"
+  ],
+  "emptyHint": [
+    "Paste an HTTP or HTTPS link above to start a transfer.",
+    "Füge oben einen HTTP- oder HTTPS-Link ein, um eine Datei zu laden.",
+    "Başlamak için yukarıya bir HTTP veya HTTPS bağlantısı yapıştırın.",
+    "ألصق رابط HTTP أو HTTPS أعلاه لبدء التنزيل."
+  ],
+  "folderError": [
+    "Check the folder path and write permissions.",
+    "Ordnerpfad und Schreibrechte prüfen.",
+    "Klasör yolunu ve yazma iznini kontrol edin.",
+    "تحقق من مسار المجلد وإذن الكتابة."
+  ],
+  "routingHint": [
+    "Applies to new downloads in this session. Existing jobs keep their route. Windows VPN profiles are separate.",
+    "Gilt für neue Downloads dieser Sitzung. Bestehende Aufträge behalten ihre Route. Windows-VPN-Profile bleiben getrennt.",
+    "Bu oturumdaki yeni indirmeler için geçerli. Mevcut işler rotasını korur. Windows VPN profilleri ayrıdır.",
+    "ينطبق على التنزيلات الجديدة في هذه الجلسة. تحتفظ المهام الحالية بمسارها. ملفات VPN في ويندوز منفصلة."
+  ],
+  "blocked": [
+    "No route selected",
+    "Keine Route ausgewählt",
+    "Rota seçilmedi",
+    "لم يتم تحديد مسار"
+  ],
+  "direct": [
+    "Direct",
+    "Direkt",
+    "Doğrudan",
+    "مباشر"
+  ],
+  "proxy": [
+    "Proxy",
+    "Proxy",
+    "Vekil sunucu",
+    "وكيل"
+  ],
+  "choose": [
+    "Choose a route before your first download.",
+    "Wähle vor dem ersten Download eine Route.",
+    "İlk indirmeden önce bir rota seçin.",
+    "اختر مسارًا قبل التنزيل الأول."
+  ],
+  "directHint": [
+    "Uses your system connection. The destination can see your IP address. No VPN protection is provided by the app.",
+    "Nutzt die Systemverbindung. Die Gegenstelle sieht deine IP-Adresse. Die App bietet hier keinen VPN-Schutz.",
+    "Sistem bağlantısını kullanır. Hedef IP adresinizi görebilir. Uygulama VPN koruması sağlamaz.",
+    "يستخدم اتصال النظام. يمكن للوجهة رؤية عنوان IP الخاص بك. لا يوفر التطبيق حماية VPN هنا."
+  ],
+  "proxyHint": [
+    "Enter an HTTP or SOCKS5 proxy with IP and port. No credentials. If it fails, the download stops.",
+    "HTTP- oder SOCKS5-Proxy mit IP und Port ohne Anmeldedaten eingeben. Bei einem Fehler stoppt der Download.",
+    "IP ve bağlantı noktasıyla HTTP veya SOCKS5 vekili girin. Kimlik bilgisi girmeyin. Hata olursa indirme durur.",
+    "أدخل وكيل HTTP أو SOCKS5 بعنوان IP ومنفذ دون بيانات دخول. يتوقف التنزيل عند الفشل."
+  ],
+  "invalid": [
+    "Use a valid HTTP(S) URL without login details.",
+    "Gültige HTTP(S)-Adresse ohne Anmeldedaten eingeben.",
+    "Giriş bilgisi içermeyen geçerli bir HTTP(S) adresi girin.",
+    "أدخل رابط HTTP(S) صالحًا دون بيانات دخول."
+  ],
+  "duplicate": [
+    "This link is already queued.",
+    "Dieser Link ist bereits in der Warteschlange.",
+    "Bu bağlantı zaten kuyrukta.",
+    "الرابط موجود في القائمة."
+  ],
+  "playlistHint": [
+    "Preview a local M3U or PLS playlist. No streams are opened.",
+    "Lokale M3U- oder PLS-Liste prüfen. Es werden keine Streams geöffnet.",
+    "Yerel M3U veya PLS listesini önizleyin. Yayınlar açılmaz.",
+    "عاين قائمة M3U أو PLS محلية دون فتح البث."
+  ],
+  "openList": [
+    "Open playlist",
+    "Liste öffnen",
+    "Liste aç",
+    "فتح القائمة"
+  ],
+  "channel": [
+    "Channel",
+    "Sender",
+    "Kanal",
+    "القناة"
+  ],
+  "group": [
+    "Group",
+    "Gruppe",
+    "Grup",
+    "المجموعة"
+  ],
+  "protocol": [
+    "Protocol",
+    "Protokoll",
+    "Protokol",
+    "البروتوكول"
+  ],
+  "country": [
+    "Country",
+    "Land",
+    "Ülke",
+    "البلد"
+  ],
+  "listError": [
+    "Choose a readable playlist up to 512 KiB.",
+    "Lesbare Liste bis 512 KiB auswählen.",
+    "512 KiB sınırını aşmayan bir liste seçin.",
+    "اختر قائمة قابلة للقراءة بحد أقصى 512 KiB."
+  ],
+  "blockedCount": [
+    "Blocked",
+    "Blockiert",
+    "Engellendi",
+    "محظور"
+  ],
+  "auto": [
+    "Automatic",
+    "Automatisch",
+    "Otomatik",
+    "تلقائي"
+  ],
+  "question": [
+    "Your text or question",
+    "Dein Text oder deine Frage",
+    "Metniniz veya sorunuz",
+    "النص أو السؤال"
+  ],
+  "ask": [
+    "Ask",
+    "Fragen",
+    "Sor",
+    "اسأل"
+  ],
+  "summarize": [
+    "Summarize",
+    "Zusammenfassen",
+    "Özetle",
+    "تلخيص"
+  ],
+  "send": [
+    "Send",
+    "Senden",
+    "Gönder",
+    "إرسال"
+  ],
+  "local": [
+    "Local only",
+    "Nur lokal",
+    "Yalnızca yerel",
+    "محلي فقط"
+  ],
+  "noModel": [
+    "No local model detected",
+    "Kein lokales Modell erkannt",
+    "Yerel model bulunamadı",
+    "لم يتم العثور على نموذج محلي"
+  ],
+  "general": [
+    "General",
+    "Allgemein",
+    "Genel",
+    "عام"
+  ],
+  "language": [
+    "Language",
+    "Sprache",
+    "Dil",
+    "اللغة"
+  ],
+  "contrast": [
+    "High contrast",
+    "Hoher Kontrast",
+    "Yüksek karşıtlık",
+    "تباين عالٍ"
+  ],
+  "browse": [
+    "Browse…",
+    "Auswählen …",
+    "Seç…",
+    "استعراض…"
+  ],
+  "destination": [
+    "Target folder",
+    "Zielordner",
+    "Hedef klasör",
+    "المجلد الهدف"
+  ],
+  "parallel": [
+    "Parallel downloads",
+    "Parallele Downloads",
+    "Eşzamanlı indirmeler",
+    "التنزيلات المتزامنة"
+  ],
+  "connections": [
+    "Connections per file",
+    "Verbindungen pro Datei",
+    "Dosya başına bağlantı",
+    "الاتصالات لكل ملف"
+  ],
+  "limit": [
+    "KiB/s per file (0 = unlimited)",
+    "KiB/s pro Datei (0 = unbegrenzt)",
+    "Dosya başına KiB/sn (0 = sınırsız)",
+    "KiB/s لكل ملف (0 = بلا حد)"
+  ],
+  "save": [
+    "Save",
+    "Speichern",
+    "Kaydet",
+    "حفظ"
+  ],
+  "interface": [
+    "Interfaces",
+    "Schnittstellen",
+    "Arayüzler",
+    "الواجهات"
+  ],
+  "stdio": [
+    "CLI → MCP over stdio. No network port required.",
+    "CLI → MCP über stdio. Kein Netzwerkport erforderlich.",
+    "stdio üzerinden CLI → MCP. Ağ bağlantı noktası gerekmez.",
+    "CLI إلى MCP عبر stdio دون منفذ شبكة."
+  ],
+  "update": [
+    "Update",
+    "Update",
+    "Güncelleme",
+    "تحديث"
+  ],
+  "updateHint": [
+    "Private preview. Check the local version and configured source.",
+    "Private Vorschau. Lokale Version und konfigurierte Quelle prüfen.",
+    "Özel önizleme. Yerel sürümü ve kaynağı kontrol edin.",
+    "معاينة خاصة. تحقق من الإصدار المحلي والمصدر."
+  ],
+  "checkUpdate": [
+    "Show update status",
+    "Update-Status anzeigen",
+    "Güncelleme durumu",
+    "عرض حالة التحديث"
+  ],
+  "about": [
+    "About",
+    "Info",
+    "Hakkında",
+    "حول"
+  ],
+  "aboutText": [
+    "Windows is the primary desktop. This Linux preview keeps the queue and proxy address in memory only.",
+    "Windows ist die Hauptplattform. Diese Linux-Vorschau hält Warteschlange und Proxyadresse nur im Arbeitsspeicher.",
+    "Ana platform Windows. Bu Linux önizlemesinde kuyruk ve vekil adresi yalnızca bellekte tutulur.",
+    "ويندوز هو النظام الأساسي. تحفظ معاينة لينكس القائمة وعنوان الوكيل في الذاكرة فقط."
+  ],
+  "saved": [
+    "Saved. Restart to change language.",
+    "Gespeichert. Sprachwechsel nach Neustart.",
+    "Kaydedildi. Dil için yeniden başlatın.",
+    "تم الحفظ. أعد التشغيل لتغيير اللغة."
+  ],
+  "close": [
+    "Stop unfinished downloads and discard the session queue?",
+    "Unfertige Downloads stoppen und die Warteschlange dieser Sitzung verwerfen?",
+    "İndirmeler durdurulsun ve oturum kuyruğu silinsin mi?",
+    "هل تريد إيقاف التنزيلات والتخلي عن قائمة الجلسة؟"
+  ],
+  "unavailable": [
+    "The request failed. Check the input and local service.",
+    "Anfrage fehlgeschlagen. Eingabe und lokalen Dienst prüfen.",
+    "İstek başarısız. Girişi ve yerel hizmeti kontrol edin.",
+    "فشل الطلب. تحقق من الإدخال والخدمة المحلية."
+  ],
+  "pause": [
+    "Pause",
+    "Pausieren",
+    "Duraklat",
+    "إيقاف مؤقت"
+  ],
+  "paused": [
+    "Paused",
+    "Pausiert",
+    "Duraklatıldı",
+    "متوقف مؤقتًا"
+  ],
+  "resume": [
+    "Resume",
+    "Fortsetzen",
+    "Sürdür",
+    "متابعة"
+  ],
+  "retry": [
+    "Retry",
+    "Erneut versuchen",
+    "Yeniden dene",
+    "إعادة المحاولة"
+  ],
+  "remove": [
+    "Remove",
+    "Entfernen",
+    "Kaldır",
+    "إزالة"
+  ],
+  "cancel": [
+    "Cancel",
+    "Abbrechen",
+    "İptal",
+    "إلغاء"
+  ],
+  "cancelled": [
+    "Cancelled",
+    "Abgebrochen",
+    "İptal edildi",
+    "أُلغي"
+  ],
+  "network": [
+    "Connection failed",
+    "Verbindung fehlgeschlagen",
+    "Bağlantı başarısız",
+    "فشل الاتصال"
+  ],
+  "failed": [
+    "Failed",
+    "Fehlgeschlagen",
+    "Başarısız",
+    "فشل"
+  ],
+  "timeout": [
+    "Timed out",
+    "Zeitüberschreitung",
+    "Zaman aşımı",
+    "انتهت المهلة"
+  ]
+}
