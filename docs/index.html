@@ -1,68 +1,34 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>MultiTunnelDL · Pick a tunnel for each download</title>
-  <meta name="description" content="Windows download manager with per-transfer routing. Choose a VPN tunnel or a direct connection for each job, manage queues and browse local media.">
-  <meta property="og:image" content="https://oktay-du.github.io/MultiTunnelDL/images/mt-cover.png">
-  <meta property="og:title" content="MultiTunnelDL · Pick a tunnel for each download">
-  <link rel="stylesheet" href="style.css">
+<html lang="de"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MultiTunnelDL · Für jeden Download die Verbindung wählen</title>
+<meta name="description" content="Lade eine Datei über einen VPN-Tunnel und eine andere direkt herunter. In der Warteschlange siehst du den Fortschritt und den Zielordner für jeden Auftrag.">
+<meta property="og:image" content="https://oktay-du.github.io/MultiTunnelDL/images/mt-view-1.png">
+<link rel="stylesheet" href="style.css">
 
-  <meta property="og:description" content="Windows download manager with per-transfer routing. Choose a VPN tunnel or a direct connection for each job, manage queues and browse local media.">
-</head>
-<body>
-  <nav aria-label="Primary">
-    <a class="brand" href="#top"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"><path d="M2 5h10v19H5l15 14 15-14h-7V5h10 M20 5v21"/></svg>MultiTunnelDL</a>
-    <div class="links"><a href="#walkthrough">Tour</a><a href="#release">Releases</a><a href="https://github.com/oktay-du/MultiTunnelDL">GitHub ↗</a></div>
-  </nav>
-  <main id="top">
-    <header>
-      <div>
-        <small>Windows x64 · v0.8.42</small>
-        <h1>Pick a tunnel for each download.</h1>
-        <p>Send one download through a VPN tunnel and another over a direct connection. Check the route and destination for each job in the same queue.</p>
-        <div class="links"><a class="cta" href="https://github.com/oktay-du/MultiTunnelDL/releases/download/v0.8.42/MultiTunnelDL-0.8.42-x64.exe">Download for Windows x64</a><a href="https://github.com/oktay-du/MultiTunnelDL#readme">Read the guide</a></div>
-      </div>
-      <a class="heroimg" href="images/mt-view-1.png"><img fetchpriority="high" src="images/mt-view-1.png" alt="MultiTunnelDL · Workspace and queue. Open full size."></a>
-    </header>
-    <section id="walkthrough" aria-labelledby="walk-title" lang="en">
-      <h2 id="walk-title">Explore the controls</h2>
-      <p>Interface preview from version 0.8.39. All profiles are examples. No transfer or external connection is required to view this tour.</p>
-      <div class="story">
-        <article>
-          <a href="images/mt-view-1.png"><img loading="lazy" src="images/mt-view-1.png" alt="MultiTunnelDL · Workspace and queue. Open full size." /></a>
-          <h3><span>01</span>Start with the queue</h3>
-          <p>Review the source, destination and job state before starting a transfer. Only download material you have permission to access.</p>
-        </article>
-        <article>
-          <a href="images/mt-view-2.png"><img loading="lazy" src="images/mt-view-2.png" alt="MultiTunnelDL · Connection profiles. Open full size." /></a>
-          <h3><span>02</span>Separate connections</h3>
-          <p>Give each profile a recognizable name. Verify the selected route and its status before assigning a queue.</p>
-        </article>
-        <article>
-          <a href="images/mt-view-3.png"><img loading="lazy" src="images/mt-view-3.png" alt="MultiTunnelDL · Transfer settings. Open full size." /></a>
-          <h3><span>03</span>Review defaults</h3>
-          <p>Inspect folder choices, network preferences and retry behavior. Keep account information and cookies out of shared settings.</p>
-        </article>
-      </div>
-      <details>
-        <summary>Show the three-screen tour · English</summary>
-        <picture>
-          <source media="(prefers-reduced-motion: reduce)" srcset="images/mt-view-1.png" />
-          <img loading="lazy" src="images/mt-walkthrough.gif" alt="MultiTunnelDL tour. Workspace and queue, Connection profiles, Transfer settings." />
-        </picture>
-      </details>
-    </section>
-    <section id="release">
-    <h2>Install or update</h2>
-    <p>Run the Windows x64 installer for MultiTunnelDL 0.8.42. Back up profiles before updating. If setup cannot recognize an older version, use a new empty folder.</p>
-    <p><a href="https://github.com/oktay-du/MultiTunnelDL/releases/download/v0.8.42/MultiTunnelDL-0.8.42-x64.exe">Download the EXE</a> · <a href="https://github.com/oktay-du/MultiTunnelDL/releases/download/v0.8.42/SHA256SUMS.txt">SHA-256 checksums</a> · <a href="https://github.com/oktay-du/MultiTunnelDL/releases/tag/v0.8.42">Release notes</a></p>
-    </section>
-  </main>
-  <footer>
-    <a href="https://github.com/oktay-du/MultiTunnelDL/blob/main/LICENSE">PolyForm Noncommercial 1.0.0</a>
-    <a href="https://github.com/oktay-du/MultiTunnelDL/security/policy">Report a security issue</a>
-  </footer>
-</body>
-</html>
+</head><body>
+<nav class="wrap" aria-label="Hauptmenü"><span class="brand">MultiTunnelDL</span><div class="row"><a href="#tour">Rundgang</a><a href="#start">Installation</a><a href="https://github.com/oktay-du/MultiTunnelDL">GitHub ↗</a></div></nav>
+<main class="wrap"><div class="hero"><div>
+<p class="eyebrow">v0.8.42 · Build 5</p><h1>Für jeden Download die Verbindung wählen</h1><p class="lead">Lade eine Datei über einen VPN-Tunnel und eine andere direkt herunter. In der Warteschlange siehst du den Fortschritt und den Zielordner für jeden Auftrag.</p>
+<div class="buttons"><a href="https://github.com/oktay-du/MultiTunnelDL/releases/download/v0.8.42-build.5/MultiTunnelDL-0.8.42-x64.exe">Windows x64 · EXE</a><a href="https://github.com/oktay-du/MultiTunnelDL/releases/download/v0.8.42-build.5/multitunneldl_0.8.42-5_amd64.deb">Debian · DEB</a></div>
+<small>Windows mit Desktop, CLI und MCP. Debian mit CLI und MCP.</small>
+<small><a href="https://github.com/oktay-du/MultiTunnelDL/releases/tag/v0.8.42-build.5">Versionshinweise</a> · <a href="https://github.com/oktay-du/MultiTunnelDL/releases/download/v0.8.42-build.5/SHA256SUMS.txt">SHA-256</a></small></div>
+<figure><a href="images/mt-view-1.png"><img src="images/mt-view-1.png" alt="MultiTunnelDL · Warteschlange in voller Größe"></a>
+<figcaption>MultiTunnelDL für Windows · <a href="images/mt-walkthrough.gif">Ablauf als GIF ansehen</a></figcaption></figure></div>
+<section id="tour"><h2>So arbeitest du mit MultiTunnelDL</h2><div class="grid"><article><a href="images/mt-view-1.png"><img src="images/mt-view-1.png" alt="Warteschlange vergrößern" loading="lazy"></a><h3>Verbindung festlegen</h3><p>Wähle für den Auftrag eine verfügbare Route oder die direkte Verbindung. Prüfe die Auswahl, bevor du den Transfer startest.</p></article><article><a href="images/mt-view-2.png"><img src="images/mt-view-2.png" alt="Verbindungen vergrößern" loading="lazy"></a><h3>Warteschlange ordnen</h3><p>Lege den Speicherort fest und behalte laufende und wartende Aufträge gemeinsam im Blick.</p></article><article><a href="images/mt-view-3.png"><img src="images/mt-view-3.png" alt="Medien und Optionen vergrößern" loading="lazy"></a><h3>Medien herunterladen</h3><p>Öffne eine Liste und wähle die gewünschten Einträge aus. Je nach Quelle werden zusätzliche Werkzeuge wie yt-dlp oder FFmpeg benötigt.</p></article></div></section><section id="start"><h2>Installieren und loslegen</h2>
+<p>Öffne unter Windows die <a href="https://github.com/oktay-du/MultiTunnelDL/releases/download/v0.8.42-build.5/MultiTunnelDL-0.8.42-x64.exe">Setup-EXE</a>. SharedSetup ist enthalten. Prüfe Zielordner und Lizenzen und bestätige die Installation. Wenn du keine Netzwerkverwaltung brauchst, entferne das Häkchen bei „SharedSetup Network“. Die Option richtet einen Autostart für dein Benutzerkonto ein. Öffne anschließend <strong>MultiTunnelDL starten.exe</strong>.</p><p>Füge zuerst einen Link ein, wähle den Zielordner und prüfe die Route. Ein Download über eine direkte Verbindung nutzt keinen VPN-Tunnel.</p>
+<p>Für ein Update schließt du die App und öffnest die neue Setup-EXE. Sichere deine Profile vorher. Meldet das Setup lokal geänderte Dateien, prüfe sie vor dem nächsten Versuch.</p><details open><summary>Debian mit CLI und MCP</summary><p>Die native x64-CLI lädt Dateien direkt oder über einen HTTP-Proxy. MCP unterstützt unter anderem die Vorschau von Wiedergabelisten. Windows-Tunneltreiber und Desktop sind nicht enthalten. Öffne ein Terminal im Downloadordner. APT installiert das <a href="https://github.com/oktay-du/MultiTunnelDL/releases/download/v0.8.42-build.5/multitunneldl_0.8.42-5_amd64.deb">DEB-Paket</a> mit seinen Abhängigkeiten. Die zweite Zeile zeigt die Befehle, die dritte startet den MCP-Server über die Standardein- und -ausgabe.</p><pre><code>sudo apt install ./multitunneldl_0.8.42-5_amd64.deb
+multitunneldl commands
+multitunneldl mcp</code></pre><p>Für einen direkten Download über die CLI ersetzt du die Beispieladresse durch deine Datei. Die MCP-Schnittstelle steuert keine Downloads.</p><pre><code>printf '%s\n' 'https://example.org/datei' | multitunneldl download --direct --folder ~/Downloads</code></pre></details><details><summary>Windows mit CLI und MCP bedienen</summary><p>Öffne PowerShell im Installationsordner. Der erste Befehl zeigt die verfügbaren Befehle. Der zweite startet den MCP-Server der installierten App. Im MCP-Client verwendest du den vollständigen Programmpfad und die gezeigten Argumente.</p>
+<pre><code>&amp; &quot;.\dist\Windows\multitunneldl-cli.exe&quot; schema
+&amp; &quot;.\dist\Windows\multitunneldl-cli.exe&quot; mcp</code></pre></details>
+<details><summary>Mit CLI oder MCP installieren und aktualisieren</summary>
+<p>Öffne PowerShell im Downloadordner. Prüfe zuerst den Installationsplan für einen leeren Zielordner.</p><pre><code>$setup = &quot;.\MultiTunnelDL-0.8.42-x64.exe&quot;
+$ziel = &quot;$env:LOCALAPPDATA\Programs\MultiTunnelDL&quot;
+$env:SHAREDSETUP_REPORT = &quot;$env:TEMP\mt-plan.txt&quot;
+Start-Process $setup -Wait -ArgumentList &quot;--plan install `&quot;$ziel`&quot; --no-network&quot;
+Get-Content $env:SHAREDSETUP_REPORT</code></pre>
+<p>Führe den nächsten Schritt nur aus, wenn du den Plan geprüft hast und die im Assistenten gezeigten Lizenzen akzeptierst. Die Netzwerkverwaltung bleibt aus.</p><pre><code>Start-Process $setup -Wait -PassThru -ArgumentList &quot;--apply install `&quot;$ziel`&quot; --confirm --accept --no-network&quot;</code></pre>
+<p>Für ein Update setzt du <code>$ziel</code> auf den registrierten Installationsordner und ersetzt in beiden Schritten <code>install</code> durch <code>update</code>.</p>
+<p>Für MCP startest du die heruntergeladene EXE mit <code>--setup-mcp</code>. Mit <code>setup_plan</code> ermittelst du die passende Aktion. <code>setup_install</code> und <code>setup_update</code> führen sie nach Bestätigung am Rechner aus.</p></details></section></main><footer class="wrap"><span>MultiTunnelDL · v0.8.42 · Build 5</span><div class="row"><a href="https://github.com/oktay-du/MultiTunnelDL#readme">English</a><a href="https://github.com/oktay-du/MultiTunnelDL/issues">Probleme melden</a><a href="https://github.com/oktay-du/MultiTunnelDL/blob/main/LICENSE">Lizenz</a></div></footer></body></html>

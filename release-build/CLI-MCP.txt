@@ -1,0 +1,7 @@
+MultiTunnelDL 0.8.42
+
+PowerShell · from the installation folder
+& ".\dist\Windows\multitunneldl-cli.exe" schema
+& ".\dist\Windows\multitunneldl-cli.exe" mcp
+
+https://github.com/oktay-du/MultiTunnelDL
