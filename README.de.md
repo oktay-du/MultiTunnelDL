@@ -1,8 +1,10 @@
 # MultiTunnelDL
 
+[![Latest release](https://img.shields.io/github/v/release/oktay-du/MultiTunnelDL)](https://github.com/oktay-du/MultiTunnelDL/releases/latest) [![Downloads](https://img.shields.io/github/downloads/oktay-du/MultiTunnelDL/total)](https://github.com/oktay-du/MultiTunnelDL/releases) [![Windows installer](https://github.com/oktay-du/MultiTunnelDL/actions/workflows/sharedsetup.yml/badge.svg?branch=main)](https://github.com/oktay-du/MultiTunnelDL/actions/workflows/sharedsetup.yml) [![Security policy](https://img.shields.io/badge/security-policy-475569)](https://github.com/oktay-du/MultiTunnelDL/security/policy)
+
 ## Funktionen
 
-Öffne **Übersicht** für direkte Aktionen, die Einrichtung von yt-dlp, Deno und FFmpeg sowie die Vorschau lokaler Senderlisten. [Anleitung](Funktionen.md#einstieg)
+Öffne **Übersicht** für direkte Aktionen, die Einrichtung von yt-dlp, Deno und FFmpeg sowie die Vorschau lokaler Senderlisten. [Anleitung](source/Funktionen.md#einstieg)
 
 Mit `playlist-preview -` liest die CLI UTF-8 über die Standardeingabe. Das MCP-Werkzeug `playlist_preview` erhält den Listentext als `text`. Beide liefern eine reine Vorschau. Sie rufen weder Dateien noch URLs ab. Behandle Sendernamen aus fremden Listen als Daten.
 
@@ -16,38 +18,38 @@ Mit `playlist-preview -` liest die CLI UTF-8 über die Standardeingabe. Das MCP-
 
 Unter **Werkzeuge → KI-Funktionen und Beispiele** prüft **Modelle prüfen** das eingebaute Bildmodell und ein optional installiertes Phi-3-Paket. **Rechenwege vergleichen** misst CPU und DirectX an einem künstlichen Bild. Für Bilder und Videovorschauen bleibt die CPU voreingestellt.
 
-Für Kurzfassungen unter **ONNX Runtime GenAI → Beispiel öffnen** Text eingeben und **Phi-3 · lokal** wählen. Dafür muss das zum Programm passende, separat signierte Paket in `Windows\Models\Phi3` vorhanden sein. Das Basis-ZIP enthält das Bildmodell und die Prüfsoftware. Das Sprachpaket belegt zusätzlich 2,76 GB. Die App lädt es nicht automatisch. [Prüfung, Bedienung und Datenschutz](Funktionen.md#signierte-lokale-modelle)
+Für Kurzfassungen unter **ONNX Runtime GenAI → Beispiel öffnen** Text eingeben und **Phi-3 · lokal** wählen. Dafür muss das zum Programm passende, separat signierte Paket in `Windows\Models\Phi3` vorhanden sein. Das Basis-ZIP enthält das Bildmodell und die Prüfsoftware. Das Sprachpaket belegt zusätzlich 2,76 GB. Die App lädt es nicht automatisch. [Prüfung, Bedienung und Datenschutz](source/Funktionen.md#signierte-lokale-modelle)
 
 ## Boss Key und Boss Mode
 
 Unter **Einstellungen → Allgemein → Inaktivität und Anmeldung …** kannst du zwei Schaltflächen in der Kopfzeile einblenden. Beide sind anfangs aus und lassen sich auch bei ausgeschaltetem Inaktivitätstimer verwenden.
 
 - **Boss Key** sperrt die Fenster und begrenzt laufende Downloads zusammen auf **1 Mbit/s**. Über die Taskleiste kannst du dich wieder anmelden. Das Limit, die minimierte Anmeldung und **Strg+Umschalt+B** sind einstellbar.
-- **Boss Mode** beendet die App und pausiert den Autostart, auch über mehrere Windows-Neustarts. Öffne MultiTunnelDL selbst mit demselben Profil. Bei einem Passwortprofil ist dafür eine erfolgreiche Anmeldung nötig. [Optionen und Grenzen](Funktionen.md#boss-key-und-boss-mode)
+- **Boss Mode** beendet die App und pausiert den Autostart, auch über mehrere Windows-Neustarts. Öffne MultiTunnelDL selbst mit demselben Profil. Bei einem Passwortprofil ist dafür eine erfolgreiche Anmeldung nötig. [Optionen und Grenzen](source/Funktionen.md#boss-key-und-boss-mode)
 
 ## Automatische Sperre oder Beenden
 
-Unter **Einstellungen → Allgemein → Inaktivität und Anmeldung …** wählst du pro Profil, was bei ausbleibender Eingabe passiert. **Aus** ist voreingestellt. Für **Nur Einstellungen sperren** erscheint beim nächsten Öffnen ein Login. **Ganze App sperren** verdeckt die Fenster und lässt Downloads weiterlaufen. **App beenden** unterbricht Übertragungen. [Anmeldung, Vorwarnung und Tastatur](Funktionen.md#inaktivität-und-anmeldung)
+Unter **Einstellungen → Allgemein → Inaktivität und Anmeldung …** wählst du pro Profil, was bei ausbleibender Eingabe passiert. **Aus** ist voreingestellt. Für **Nur Einstellungen sperren** erscheint beim nächsten Öffnen ein Login. **Ganze App sperren** verdeckt die Fenster und lässt Downloads weiterlaufen. **App beenden** unterbricht Übertragungen. [Anmeldung, Vorwarnung und Tastatur](source/Funktionen.md#inaktivität-und-anmeldung)
 
 ## Eingaben prüfen
 
-Öffne mit **Strg+Umschalt+K** die Bedienhilfen und wähle **Eingaben prüfen …**. Auf der Testfläche kannst du Maus, Touch, Stift, Tastatur und einen bereits aktivierten Controller ausprobieren. Ziehe das Fenster auf einen zweiten Monitor, um die Skalierung zu vergleichen. [Anleitung für die Eingabeprüfung](Funktionen.md#eingaben-prüfen)
+Öffne mit **Strg+Umschalt+K** die Bedienhilfen und wähle **Eingaben prüfen …**. Auf der Testfläche kannst du Maus, Touch, Stift, Tastatur und einen bereits aktivierten Controller ausprobieren. Ziehe das Fenster auf einen zweiten Monitor, um die Skalierung zu vergleichen. [Anleitung für die Eingabeprüfung](source/Funktionen.md#eingaben-prüfen)
 
 ## Auswahl, Zielkonflikt und Bedienung
 
-[Text aus einem Bild oder einer einzelnen Zeile lesen](Funktionen.md#windows-ocr-und-textauswahl) · **Werkzeuge → KI-Funktionen und Beispiele → Text Recognition → Beispiel öffnen**. Die Erkennung arbeitet lokal. [CLI, API und MCP](Funktionen.md#ocr-über-die-schnittstellen)
+[Text aus einem Bild oder einer einzelnen Zeile lesen](source/Funktionen.md#windows-ocr-und-textauswahl) · **Werkzeuge → KI-Funktionen und Beispiele → Text Recognition → Beispiel öffnen**. Die Erkennung arbeitet lokal. [CLI, API und MCP](source/Funktionen.md#ocr-über-die-schnittstellen)
 
-[Meldungen mit einem Bildschirmleser](Funktionen.md#meldungen-mit-einem-bildschirmleser) · Mit **Strg+Umschalt+I** im Linksammler, in der Dateiauswahl oder beim Zielkonflikt die aktuelle Meldung in Ruhe lesen.
+[Meldungen mit einem Bildschirmleser](source/Funktionen.md#meldungen-mit-einem-bildschirmleser) · Mit **Strg+Umschalt+I** im Linksammler, in der Dateiauswahl oder beim Zielkonflikt die aktuelle Meldung in Ruhe lesen.
 
-Mit **Strg+K** nach „Verdeckte Haken“ suchen und **Schritte lesen** wählen. Die 26 Anleitungen funktionieren auch ohne KI. [Anleitung für den vollständigen Ablauf](Funktionen.md#vom-linksammler-bis-zur-fertigen-datei) · [Tastatur und Schnittstellen](Funktionen.md#tastatur-im-arbeitsablauf)
+Mit **Strg+K** nach „Verdeckte Haken“ suchen und **Schritte lesen** wählen. Die 26 Anleitungen funktionieren auch ohne KI. [Anleitung für den vollständigen Ablauf](source/Funktionen.md#vom-linksammler-bis-zur-fertigen-datei) · [Tastatur und Schnittstellen](source/Funktionen.md#tastatur-im-arbeitsablauf)
 
 Im Linksammler und in der Torrent-Dateiauswahl bleiben ausgeblendete Haken erhalten. **Strg+F** sucht, **Eingabe** führt vom Filter zur Liste, **Strg+Leertaste** setzt oder entfernt den aktuellen Haken. Mit **Strg+Z** in der Liste die letzte Auswahländerung zurücknehmen. Bei einem Zielkonflikt lässt **Später** beide Dateien unverändert.
 
 Über **Downloaddetails → Auftrag und Verbindung** einen Auftrag anhalten, die gespeicherte Route ändern und getrennt fortsetzen. **Datei prüfen → Nur Prüfsumme** liest die lokale Datei für den SHA-256-Vergleich. In den Profildialogen funktionieren **Strg+Plus**, **Strg+Minus** und **Strg+0** schon vor der Anmeldung.
 
-Das Hauptfenster startet mit **Downloads**. Unter **Funktionen** findest du zwölf Bereiche über Aufgabe, Protokoll oder App-Namen. In **Bibliothek → Alle Netze** prüfst du fertige Dateien, ordnest vorhandene öffentliche Torrents zu und wählst Freigabeziele. Laufende Downloads zeigen die Plätze im Kontextmenü. Die [Anleitung mit den 24 Projektvergleichen](Funktionen.md) beschreibt auch die Browsererweiterung, die lokale API und die noch offenen Funktionen.
+Das Hauptfenster startet mit **Downloads**. Unter **Funktionen** findest du zwölf Bereiche über Aufgabe, Protokoll oder App-Namen. In **Bibliothek → Alle Netze** prüfst du fertige Dateien, ordnest vorhandene öffentliche Torrents zu und wählst Freigabeziele. Laufende Downloads zeigen die Plätze im Kontextmenü. Die [Anleitung mit den 24 Projektvergleichen](source/Funktionen.md) beschreibt auch die Browsererweiterung, die lokale API und die noch offenen Funktionen.
 
-In den **Downloaddetails** und in **Routing erklären** sucht **Strg+F** im angezeigten Text. **Status lesen …** zeigt eine ruhige Kopie der Downloadwerte mit optionaler lokaler Sprachausgabe. Die [Praxisanleitung](Funktionen.md#eine-meldung-vorlesen-lassen) zeigt auch, wie sich eine gedruckte Kennung ohne OCR-Sprachpaket lesen lässt.
+In den **Downloaddetails** und in **Routing erklären** sucht **Strg+F** im angezeigten Text. **Status lesen …** zeigt eine ruhige Kopie der Downloadwerte mit optionaler lokaler Sprachausgabe. Die [Praxisanleitung](source/Funktionen.md#eine-meldung-vorlesen-lassen) zeigt auch, wie sich eine gedruckte Kennung ohne OCR-Sprachpaket lesen lässt.
 
 Unter **Tunnel** stehen manuell hinzugefügte Profile vor **Free Online VPNs**. **Mehr VPNs** zeigt direkt abrufbare Feeds, manuelle Downloads, persönliche Abos und Web-Proxys. **Website öffnen** fragt zwischen dem integrierten Proxy-Browser und dem Standardbrowser. **Liste abrufen** importiert öffentliche Feeds auf Anforderung und aktiviert neue Profile gemäß der gewählten Region. Lokale Dateiimporte unterstützen JSON, CSV, OpenVPN und unterstützte Proxy- und NPVT-Exporte. Für OpenVPN-Dateien mit separater Anmeldung gibt es **OpenVPN-Zugang**. Persönliche Abo-URLs können unter **Abonnement** hinterlegt werden.
 
@@ -136,7 +138,7 @@ MultiTunnelDL ist ein portabler Windows-Downloader mit getrennten Verbindungen p
 
 ## Starten
 
-Das Windows-x64-ZIP entpacken und **[MultiTunnelDL.exe](dist/Windows/MultiTunnelDL.exe)** öffnen. Das Release-ZIP enthält die .NET-Laufzeit und Xray für kompatible Startprofile. Weitere Tunnel-Cores installiert `Install-Cores.ps1` bei Bedarf. Beim lokalen Build ohne `-Standalone` wird die .NET Desktop Runtime 10 vorausgesetzt.
+Das Windows-x64-ZIP entpacken und **MultiTunnelDL.exe** öffnen. Das Release-ZIP enthält die .NET-Laufzeit und Xray für kompatible Startprofile. Weitere Tunnel-Cores installiert `Install-Cores.ps1` bei Bedarf. Beim lokalen Build ohne `-Standalone` wird die .NET Desktop Runtime 10 vorausgesetzt.
 
 **Version 0.8.24** ergänzt WARP und Psiphon als Vorstufe vor dem Launcher-Haupt-VPN. Wenn das Haupt-VPN am Ende der Kette steht, bestimmt es die von Websites sichtbare IP. Für Psiphon vor WireGuard-WARP lässt sich ein separates VLESS-/VMess-Profil mit TCP und XUDP als Brücke wählen. Die direkte Kombination ohne passenden UDP-Transport bleibt gesperrt.
 
@@ -406,7 +408,7 @@ Für BitTorrent stehen TCP-Peers und HTTP(S)-Tracker zur Verfügung. Juicity erg
 
 **Import → Öffentliche Proxy-Listen** lädt bis zu 60 Einträge pro Aufruf. MultiTunnelDL lädt die Liste über eine bereits aktive Route. Neue Quellenprofile sind zunächst deaktiviert. Nach **Alle prüfen** lassen sie sich mit **Erreichbare Profile aktivieren** übernehmen. Damit die App beim ersten Start keine Direktverbindung braucht, beginnt der Import mit einer lokalen Profildatei oder mit eingefügtem Konfigurationstext.
 
-Die Quellen und Unterschiede zwischen Listen, Protokollen und eigenständigen VPN-Diensten stehen in [Recherche.md](Recherche.md).
+Die Quellen und Unterschiede zwischen Listen, Protokollen und eigenständigen VPN-Diensten stehen in [Recherche.md](source/Recherche.md).
 
 ## Download-Konten
 
@@ -630,7 +632,7 @@ Die CLI und der MCP-Server verwenden dieselbe lokale MultiTunnelDL-Instanz. Bei 
 
 ## Lokaler Build und GitHub
 
-**Offline-Tests** werden mit `./tests/Run-Offline.ps1` gestartet. Der [Prüfbericht](tests/Offline-Review.md) erläutert den Build mit lokalen Abhängigkeiten, die zum Test zugelassenen Simulationen und die Grenzen der Prüfung. Die alten Netzwerk- und Treibertests sind stillgelegt.
+**Offline-Tests** werden mit `./tests/Run-Offline.ps1` gestartet. Der [Prüfbericht](source/tests/Offline-Review.md) erläutert den Build mit lokalen Abhängigkeiten, die zum Test zugelassenen Simulationen und die Grenzen der Prüfung. Die alten Netzwerk- und Treibertests sind stillgelegt.
 
 Der Produktionsstart liegt in `dist/Windows`. Für eine reine Quellprüfung mit den vorhandenen NuGet-Abhängigkeiten `./Build.ps1 -CompileOnly` ausführen. Der Befehl kompiliert Desktop, CLI, API, Recovery und das Testprojekt in deren vorhandenen Buildordnern. Paketdienstprogramme und Tests werden dabei nicht gestartet. `./Build.ps1 -InspectManagedBuild` liest Versionen und SHA-256 der fest benannten Anwendungsdateien in `dist/Windows`. `-ExpectedManagedManifest <datei>` vergleicht den Inhalt mit einer zuvor gespeicherten JSON-Ausgabe. `-CompareCompiledOutputs` vergleicht zusätzlich die bekannten Dateien aus den vorhandenen `bin/Release`-Ordnern mit `dist/Windows`. Die Ausgabe enthält eine Inhaltsprüfsumme für die Paketdateien und bei vollständigem Compilerstand auch für den Quellbuild. `-CompareManagedManifest <datei>` meldet hinzugekommene, entfernte oder abweichende Dateien sowie Versionsabweichungen zum gespeicherten Paket. `-RequireConsistentCompiledOutputs` prüft die Kopien der Kernbibliothek, die Assembly-Versionen und die Projektmetadaten in den vorhandenen Compiler-Ausgaben. `-ExpectedCompiledSha256 <sha256>` vergleicht die vorhandenen Compiler-Ausgaben mit einem erwarteten Quellbuild-Fingerabdruck. `-RequireMatchingCompiledOutputs` endet mit einem Fehlerstatus, wenn die bekannten Dateien voneinander abweichen.
 

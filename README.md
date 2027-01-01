@@ -1,10 +1,12 @@
 # MultiTunnelDL
 
+[![Latest release](https://img.shields.io/github/v/release/oktay-du/MultiTunnelDL)](https://github.com/oktay-du/MultiTunnelDL/releases/latest) [![Downloads](https://img.shields.io/github/downloads/oktay-du/MultiTunnelDL/total)](https://github.com/oktay-du/MultiTunnelDL/releases) [![Windows installer](https://github.com/oktay-du/MultiTunnelDL/actions/workflows/sharedsetup.yml/badge.svg?branch=main)](https://github.com/oktay-du/MultiTunnelDL/actions/workflows/sharedsetup.yml) [![Security policy](https://img.shields.io/badge/security-policy-475569)](https://github.com/oktay-du/MultiTunnelDL/security/policy)
+
 [![MultiTunnelDL · Pick a tunnel for each download](docs/images/mt-cover.png)](https://oktay-du.github.io/MultiTunnelDL/)
 
 **Pick a tunnel for each download.** Send one download through a VPN tunnel and another over a direct connection. Check the route and destination for each job in the same queue.
 
-[Project website](https://oktay-du.github.io/MultiTunnelDL/) · [Releases](https://github.com/oktay-du/MultiTunnelDL/releases) · [Security policy](SECURITY.md)
+[Project website](https://oktay-du.github.io/MultiTunnelDL/) · [Releases](https://github.com/oktay-du/MultiTunnelDL/releases) · [Security policy](SECURITY.md) · [Source](source/) · [Build guide](source/BUILD.md)
 
 [**Download for Windows x64 · v0.8.42**](https://github.com/oktay-du/MultiTunnelDL/releases/download/v0.8.42/MultiTunnelDL-0.8.42-x64.exe) · [SHA-256 checksums](https://github.com/oktay-du/MultiTunnelDL/releases/download/v0.8.42/SHA256SUMS.txt)
 

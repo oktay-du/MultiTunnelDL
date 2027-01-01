@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>MultiTunnelDL · Torrents, NZB, legacy P2P and live TV</title>
+<style>
+*{box-sizing:border-box}html{background:#050d0b;color:#eefaf5;font:16px/1.55 system-ui,sans-serif;--green:#69efb4;--muted:#a7bdb3;--edge:#254237}
+body{margin:0;background:radial-gradient(ellipse at 75% 28%,#0a302466,transparent 54%)}
+header,main,footer{width:min(1330px,90%);margin:auto}
+header,footer,nav,.tabs,.row,summary{display:flex;align-items:center;gap:1.2rem;flex-wrap:wrap}
+header,footer,.row{justify-content:space-between}header{height:83px;border-bottom:1px solid var(--edge)}
+strong{display:flex;align-items:center;gap:.8em;letter-spacing:-.04em;font-size:1.2rem}
+svg{width:32px;color:var(--green)}
+code,.label,figcaption,footer{font:12px/1.6 ui-monospace,Consolas,monospace;letter-spacing:.05em}
+.label{color:var(--green);text-transform:uppercase;letter-spacing:.13em}
+header code:before{content:"";display:inline-block;width:7px;height:7px;border-radius:100%;margin-right:9px;background:var(--green)}
+a,button,summary{color:inherit;cursor:pointer;text-decoration:none;font:inherit}
+a:hover,summary:hover{color:var(--green)}
+.hero{display:grid;grid-template-columns: .85fr 1.6fr;gap:4.2%;align-items:center;padding:clamp(3rem,6vw,7rem) 0 3rem}
+h1,h2,p{margin:0}h1{font-size:clamp(42px,5.05vw,81px);line-height:1.03;letter-spacing:-.074em;font-weight:650;margin:.32em 0 .37em}em{font-style:normal;color:var(--green)}
+p,nav,figcaption,footer,code{color:var(--muted)}.hero p{max-width:40ch;font-size:clamp(16px,1.3vw,20px);line-height:1.55}
+button,.cta{background:transparent;border:1px solid var(--edge);border-radius:7px;padding:.54em 1em;transition:background .2s}
+button:hover{background:#132e24}button[aria-pressed=true],.cta{color:#042116;background:var(--green);border-color:var(--green);font-weight:600}
+.cta{display:inline-block;margin-top:2rem;padding:.74em 1.2em}.cta:hover{background:white;color:#07130e}
+figure{margin:0;min-width:0}.screen{display:block;padding:0;background:#000;overflow:hidden;width:100%;border:1px solid #365148;border-radius:12px;box-shadow:0 22px 60px #0006}
+img{display:block;width:100%}figcaption{margin-top:.95em;display:flex;justify-content:space-between;gap:1em}
+section{border-top:1px solid var(--edge);padding:3.4rem 0}h2{font-size:clamp(28px,3.2vw,50px);line-height:1.25;letter-spacing:-.045em;margin-bottom:.2em}
+.tabs{gap:.5em;font-size:.92rem}
+#gallery{display:grid;grid-template-columns:1fr 2.35fr;align-items:start;gap:4%;margin-top:2rem}
+#views{display:grid;gap:.5rem}#views button{text-align:left;display:flex;align-items:center;gap:1rem;padding:1rem}
+#views span{font:12px monospace;opacity:.8}details{padding:1.6rem 0;border-top:1px solid var(--edge)}summary{font-size:1.22rem}summary:before{content:'+';color:var(--green)}details[open] summary:before{content:'−'}details img{max-width:1092px;margin:2rem auto 0}
+footer{padding:1.6rem 0 3rem;border-top:1px solid var(--edge)}
+dialog{width:min(96vw,1560px);padding:0;background:#000;color:white;border:1px solid var(--edge)}dialog button{position:absolute;right:1%;top:1%;background:#133328}dialog::backdrop{background:#000c}
+@media(max-width:850px){.hero,#gallery{grid-template-columns:1fr;gap:2rem}#views{display:flex;flex-wrap:wrap}#views button{padding:.6rem;font-size:.9rem}header{height:auto;padding:1.2rem 0}nav{display:none}section{padding:2.3rem 0}h1{font-size:clamp(38px,10.6vw,68px)}.hero p{max-width:55ch}figcaption{font-size:10px}.tabs button{padding:.44em .67em}}
+
+.hero{grid-template-columns:1fr 1.46fr;gap:4%;padding:clamp(40px,4.5vw,76px) 0}
+h1{font-size:clamp(40px,4.5vw,70px);letter-spacing:-.058em;margin:.32em 0 .41em;line-height:1.04}
+.hero h1 span{white-space:nowrap}
+.features{list-style:none;padding:0;margin:0;display:grid;gap:9px;font-size:clamp(15px,1.22vw,19px);font-weight:510}
+.features li{display:flex;align-items:center;gap:12px}
+.features svg{flex:none;width:20px;height:20px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.tags{margin:1.35rem 0 0;display:flex;gap:6px;flex-wrap:wrap}
+.tags span{font:12px/1.5 ui-monospace,monospace;padding:3px 9px;color:#b9d7cc;background:#0e211c;border:1px solid #1d382f;border-radius:5px}
+.cta{margin-top:1.4rem}
+@media(max-width:930px){.hero{grid-template-columns:1fr;gap:2rem}.tags{max-width:520px}h1{font-size:clamp(36px,10.4vw,67px)}}
+.hero{padding:clamp(36px,3.4vw,60px) 0}
+.keywords{display:grid;grid-template-columns:1fr 1.15fr 1fr;border-top:1px solid var(--edge);padding:1.65rem 0;gap:2.4%}
+.keywords>div+div{border-left:1px solid var(--edge);padding-left:7%}
+.tags{margin-top:.65rem}.label{font-size:11px}
+@media(max-width:810px){.keywords{grid-template-columns:1fr;gap:1.5rem}.keywords>div+div{border:none;padding:0}}
+</style>
+<header><strong><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M3 27V9l10 11m20 7V9L23 20M18 4v27m-6-6 6 6 6-6"/></svg>MultiTunnelDL</strong><nav><a href="#interface">Interface</a><a href="#walkthrough">Walkthroughs</a></nav><code>Private preview</code></header>
+<main>
+<div class="hero">
+<div><div class="label">Download manager &nbsp; / &nbsp; Windows desktop · Linux desktop (Wine)</div>
+<h1><span>Torrents &amp; NZB.</span><br>Legacy P2P.<br><em>Live TV &amp; radio.</em></h1>
+<ul class="features">
+<li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z M8 12l3 3 5-6"/></svg>Free VPN server lists</li>
+<li><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></svg>Geo-unblocking with country selection</li>
+<li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10a9 9 0 0 1 16-4l2 3m0-6v6h-6M21 14a9 9 0 0 1-16 4l-2-3m0 6v-6h6"/></svg>Auto IP switching for download limits</li>
+<li><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="15" rx="3"/><path d="m10 8 5 3.5-5 3.5Z M8 22h8"/></svg>Free live TV &amp; radio playlists</li>
+</ul>
+<a class="cta" href="#interface">Explore the interface &nbsp; ↓</a></div>
+<figure><button class="screen" aria-label="Expand settings screenshot"><img src="media/settings-en.png" alt="MultiTunnelDL settings with 12 groups in the Matrix theme"></button>
+<figcaption><span>01 &nbsp; / &nbsp; Settings</span><span>Windows x64 · Wine</span></figcaption></figure></div>
+<div class="keywords">
+<div><div class="label">Downloads</div><div class="tags"><span>HTTP / FTP</span><span>Magnet links</span><span>Usenet</span><span>eMule</span><span>Gnutella</span><span>Seeding</span></div></div>
+<div><div class="label">VPN &amp; proxy</div><div class="tags"><span>Shadowsocks</span><span>WireGuard</span><span>OpenVPN</span><span>VLESS</span><span>VMess</span><span>Hysteria2</span><span>SOCKS5</span></div></div>
+<div><div class="label">Media &amp; automation</div><div class="tags"><span>IPTV</span><span>M3U</span><span>EPG</span><span>Recording</span><span>GPU upscaling</span><span>CLI</span><span>MCP</span></div></div>
+</div>
+<section id="interface"><div class="row"><div><h2>Inside the app</h2><p id="description">84 settings pages in 12 groups</p></div>
+<div class="tabs" id="languages" role="group" aria-label="Settings screenshot language"><button lang="en" aria-pressed="true">English</button><button lang="de">Deutsch</button><button lang="tr">Türkçe</button><button lang="ar" dir="rtl">العربية</button></div></div>
+<div id="gallery"><div id="views" role="group" aria-label="Screenshots"></div><figure><button class="screen" aria-label="Expand screenshot"><img id="shot" src="media/settings-en.png" alt="Settings"></button><figcaption><span id="caption" aria-live="polite">Settings · English</span><span>Click to enlarge</span></figcaption></figure></div></section>
+<section id="walkthrough"><h2>Walkthroughs</h2><p>Open a sequence of screenshots from the offline test profile. Close it to stop playback.</p></section>
+<details><summary>From overview to updates · 10s</summary><img data-file="media/tour.gif" alt="Overview, downloads, media, settings and updates"></details>
+<details><summary>Settings in four languages · 8s</summary><img data-file="media/languages.gif" alt="Settings shown in English, German, Turkish and Arabic"></details>
+</main>
+<footer><span>MultiTunnelDL &nbsp; / &nbsp; Development build</span><span>Translations under review · No public release</span></footer>
+<dialog><button aria-label="Close screenshot">Close ×</button><img alt=""></dialog>
+<script>
+const $=s=>document.querySelector(s), languages=[...document.querySelectorAll('#languages button')];
+const labels=['Settings','Overview','Downloads','Home theater','Updates','General'];
+const files=['settings','overview','downloads','media','updates','general'];
+const copy=['84 settings pages in 12 groups','84 Einstellungsseiten in 12 Bereichen','12 grupta 84 ayar sayfası','٨٤ صفحة إعدادات في ١٢ مجموعة'];
+function select(view,language=0){
+ const lang=languages[language];
+ languages.forEach((b,i)=>b.setAttribute('aria-pressed',i===language));
+ [...$('#views').children].forEach((b,i)=>b.setAttribute('aria-pressed',view===i));
+ $('#shot').src='media/'+files[view]+'-'+lang.lang+'.png';
+ $('#description').textContent=view===0?copy[language]:'Desktop preview · '+lang.textContent;
+ $('#description').dir='auto';
+ $('#caption').textContent=$('#shot').alt=labels[view]+' · '+lang.textContent;
+}
+labels.forEach((name,i)=>{const b=document.createElement('button');b.innerHTML='<span>0'+(i+1)+'</span>'+name+(i===5?' · DE':i?' · EN':'');b.onclick=()=>select(i,i===5?1:0);$('#views').append(b)});
+languages.forEach((b,i)=>b.onclick=()=>select(0,i));select(0);
+const modal=$('dialog');
+document.querySelectorAll('.screen').forEach(b=>b.onclick=()=>{const image=b.querySelector('img');$('dialog img').src=image.src;$('dialog img').alt=image.alt;modal.showModal()});
+modal.onclick=()=>modal.close();
+document.querySelectorAll('details').forEach(d=>d.ontoggle=()=>{const image=d.querySelector('img');if(d.open)image.src=image.dataset.file;else image.removeAttribute('src')});
+</script>
+</html>

@@ -1,5 +1,7 @@
 # Build- und Startordner
 
+Alle folgenden Pfade und Befehle beziehen sich auf das Verzeichnis `source/`.
+
 - Verwende `dist/Windows` als festen Startordner für MultiTunnelDL, seine Hilfsprogramme und ausführbare Tests. Lege benötigte Test- oder Diagnoseprogramme dort unter eigenen Dateinamen ab.
 - Verwende beim Kompilieren die vorgesehenen `bin`- und `obj`-Ordner erneut. Halte den Startpfad über alle Builds hinweg gleich.
 
